@@ -1,0 +1,95 @@
+{
+  "regions": [
+    "海淀",
+    "朝阳",
+    "昌平",
+    "通州",
+    "丰台",
+    "石景山"
+  ],
+  "ruleExtraction": "PASS",
+  "normalization": "PASS",
+  "matching": "PASS",
+  "checks": [
+    {
+      "width": 390,
+      "route": "submit",
+      "options": [
+        "海淀",
+        "朝阳",
+        "昌平",
+        "通州",
+        "丰台",
+        "石景山"
+      ],
+      "status": "PASS"
+    },
+    {
+      "width": 390,
+      "route": "board",
+      "options": [
+        "海淀",
+        "朝阳",
+        "昌平",
+        "通州",
+        "丰台",
+        "石景山"
+      ],
+      "status": "PASS"
+    },
+    {
+      "width": 390,
+      "route": "demand",
+      "options": [
+        "海淀",
+        "朝阳",
+        "昌平",
+        "通州",
+        "丰台",
+        "石景山"
+      ],
+      "status": "PASS"
+    },
+    {
+      "width": 1280,
+      "route": "submit",
+      "options": [
+        "海淀",
+        "朝阳",
+        "昌平",
+        "通州",
+        "丰台",
+        "石景山"
+      ],
+      "status": "PASS"
+    },
+    {
+      "width": 1280,
+      "route": "board",
+      "options": [
+        "海淀",
+        "朝阳",
+        "昌平",
+        "通州",
+        "丰台",
+        "石景山"
+      ],
+      "status": "PASS"
+    },
+    {
+      "width": 1280,
+      "route": "demand",
+      "options": [
+        "海淀",
+        "朝阳",
+        "昌平",
+        "通州",
+        "丰台",
+        "石景山"
+      ],
+      "status": "PASS"
+    }
+  ],
+  "businessWrites": 0,
+  "pageErrors": []
+}

@@ -96,7 +96,7 @@ async function board() {
   const data = await api('/api/listings'); listings = data.listings;
   const real = listings.filter(l => !l._demo).length;
   app.innerHTML = `<section class="hero"><div><div class="eyebrow">少刷无效信息，多一点确定</div><h1>在北京，<br>找到<em>安心住下的地方。</em></h1><p>让分散的直租信息变得清晰。人工审核、及时更新，<br>预算、地铁与生活偏好，一次筛选。</p><div class="hero-note"><span>人工审核后展示</span><span>原平台私信联系</span><span>失效信息可举报</span></div></div>
-    <div class="city-card"><div class="city-top"><span>BEIJING / 北京</span><span>信息持续更新</span></div><div class="city-title">下一站，生活。</div><div class="city-bottom"><strong>${config.demo ? listings.length:real}</strong><span>${config.demo ? '套界面示例':'套在架直租'}<br>海淀 · 朝阳 · 昌平 · 通州 · 丰台</span></div></div></section>${notice()}
+    <div class="city-card"><div class="city-top"><span>BEIJING / 北京</span><span>信息持续更新</span></div><div class="city-title">下一站，生活。</div><div class="city-bottom"><strong>${config.demo ? listings.length:real}</strong><span>${config.demo ? '套界面示例':'套在架直租'}<br>${config.regions.map(esc).join(' · ')}</span></div></div></section>${notice()}
     <section class="filter-panel" aria-label="房源筛选"><div class="filter-head"><strong>你的下一站，想住哪里？</strong><button id="reset-filters" class="text-button">重置筛选 ↺</button></div>
       <form id="filters" class="filter-grid"><div class="filter-field"><label for="f-region">意向区域</label><select id="f-region" name="region">${options(config.regions,'','全部区域')}</select></div>
       <div class="filter-field"><label for="f-budget">月租预算</label><select id="f-budget" name="budget"><option value="">不限预算</option><option value="2500">2500元以内</option><option value="3500">3500元以内</option><option value="5000">5000元以内</option><option value="7000">7000元以内</option></select></div>
