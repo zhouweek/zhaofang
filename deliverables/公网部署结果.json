@@ -3,8 +3,8 @@
   "publicUrl": "https://jingju-beijing.onrender.com",
   "service": "jingju-beijing",
   "serviceId": "srv-dc8ek7i9lscs73817j40",
-  "deploymentId": "dep-dc8ek7q9lscs73817kag",
-  "deployedCommit": "abf7258",
+  "deploymentId": "dep-dc8eue7lot8c73ail4fg",
+  "deployedCommit": "4bfd144",
   "status": "Live",
   "hostingPlan": "Free",
   "computePriceUsdPerMonth": 0,
@@ -24,7 +24,11 @@
     "pageErrors": [],
     "isolatedRestartAndWriteRecovery": "PASS",
     "n8nPublicTargetsActive": 4,
-    "n8nProductionSuccessAfterMigration": 4
+    "n8nProductionSuccessAfterMigration": 4,
+    "freeRuleExtractionCases": 19,
+    "apiRegressionCases": 27,
+    "publicMobileExtractionPrefill": "PASS",
+    "externalAiCallsRequired": false
   },
   "limitations": [
     "Render free instances sleep when idle; first access can take 50 seconds or longer.",
