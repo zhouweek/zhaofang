@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-03",
+  "syntax": "PASS",
+  "isolatedUi": {
+    "widths": [390, 1280],
+    "prominentCurrentStatusBanner": "PASS",
+    "requiredFieldsAndReviewConfirmation": "PASS",
+    "relistingPreservesOriginalId": "PASS",
+    "publicVisibilityAfterRelisting": "PASS",
+    "staleVersionRefreshWithoutOverwrite": "PASS",
+    "ownerAndMyListingsStatusBanner": "PASS",
+    "statusFontSizePx": 20,
+    "horizontalOverflow": false,
+    "pageErrors": []
+  },
+  "dataStatusValuesChanged": false,
+  "deploymentStatus": "Pending"
+}

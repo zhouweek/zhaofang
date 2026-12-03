@@ -1,0 +1,25 @@
+.listing-state {
+  --state-ink: #775214;
+  --state-accent: #b98224;
+  --state-bg: #fff6e5;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--state-accent);
+  border-radius: 10px;
+  background: var(--state-bg);
+  color: var(--state-ink);
+}
+.listing-state-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.listing-state-heading span {font-size: 13px; font-weight: 600;}
+.listing-state-heading strong {font-size: 20px; font-weight: 750; line-height: 1.4;}
+.listing-state-description {margin-top: 6px; font-size: 14px; line-height: 1.6;}
+.state-published {--state-ink: #164f40; --state-accent: #287d55; --state-bg: #edf7ef;}
+.state-negotiating {--state-ink: #28507d; --state-accent: #4878b2; --state-bg: #edf4fc;}
+.state-rented {--state-ink: #424d46; --state-accent: #66756a; --state-bg: #f0f3f0;}
+.state-downlisted {--state-ink: #8c3428; --state-accent: #bf5643; --state-bg: #fff1ed;}

@@ -62,6 +62,17 @@ function home() {
 }
 const elevatorLabel = value => ({有:'有电梯',无:'无电梯（步梯）',未知:'待确认'}[value] || '');
 const buildingSummary = l => [l.楼层,elevatorLabel(l.是否有电梯)].filter(Boolean).join(' · ');
+function listingState(l) {
+  const states = {
+    待审核:['pending','等待管理员核对，租客暂不可见。'],
+    未出租:['published',l.房源类型 === '房东直租' ? '已上架，租客可在公开看板查看。' : '当前类型不是房东直租，不进入公开看板。'],
+    洽谈中:['negotiating','正在洽谈，暂时退出公开看板。'],
+    已出租:['rented','已退出公开看板；再次出租需重新核对。'],
+    虚假下架:['downlisted','已下架，租客不可见；管理员复核后可重新上架。']
+  };
+  const [tone,description] = states[l.房源状态] || ['pending','请联系管理员核对状态。'];
+  return `<div class="listing-state state-${tone}" role="group" aria-label="当前房源状态"><div class="listing-state-heading"><span>当前状态</span><strong>${esc(l.房源状态 || '待确认')}</strong></div><div class="listing-state-description">${esc(description)}</div></div>`;
+}
 function card(l) {
   const tags = [buildingSummary(l),l.付款方式,l.朝向 ? `朝${l.朝向}` : '',l.是否可养宠 === '可' ? '可养宠' : '',...(l.配套 || '').split(/[、,，]/).slice(0,2)].filter(Boolean);
   return `<article class="listing-card"><div class="card-top"><div class="pill-group"><span class="badge">${l._demo ? '示例房源':'直租 · 人工审核'}</span>${l._pinned ? '<span class="badge pin">付费置顶</span>':''}</div><span class="card-region">${esc(l.区域)}区</span></div>
@@ -233,7 +244,7 @@ async function myListings() {
     ${storageAvailable ? '' : '<p class="error">当前浏览器无法保存管理凭证，请使用专属管理链接直接打开房源。</p>'}
     <div class="form-actions"><a class="button dark" href="#submit">发布新房源</a><button class="button" id="refresh-mine">刷新房源</button></div>
     <section class="space" aria-label="已保存的房源">${rows.length ? rows.map(({entry,listing:l,error})=>`<article class="admin-card">
-      ${l ? `<span class="badge">${esc(l.房源状态)}</span><h3 class="space">${esc(l.小区 || '小区待补充')} · ${esc(l.户型 || '户型待补充')}</h3><p>月租：${l['月租（数字）'] ? `¥${esc(l['月租（数字）'])}`:'待补充'} · ${esc(buildingSummary(l))}<br>更新：${esc(fmt(l.更新时间))}</p><a class="button" href="${esc(entry.href)}">查看 / 编辑房源</a>` : `<h3>暂时无法读取房源</h3><p>${esc(error)}</p>`}
+      ${l ? `${listingState(l)}<h3 class="space">${esc(l.小区 || '小区待补充')} · ${esc(l.户型 || '户型待补充')}</h3><p>月租：${l['月租（数字）'] ? `¥${esc(l['月租（数字）'])}`:'待补充'} · ${esc(buildingSummary(l))}<br>更新：${esc(fmt(l.更新时间))}</p><a class="button" href="${esc(entry.href)}">查看 / 编辑房源</a>` : `<h3>暂时无法读取房源</h3><p>${esc(error)}</p>`}
       <p class="mono">房源编号：${esc(entry.id)}</p><button class="text-button" data-forget="${esc(entry.id)}">从本浏览器移除管理凭证</button></article>`).join('') : '<div class="empty">本浏览器尚未保存房源。<br>新提交会自动加入；已提交的房源请在下方导入管理链接。</div>'}</section>
     <form class="form-card" id="import-owner"><h2>导入已有房源</h2><label class="field-label" for="owner-link">专属房源管理链接</label><textarea id="owner-link" name="link" required maxlength="1500" placeholder="粘贴提交成功时保存的完整专属管理链接"></textarea><p class="field-help">验证后，这条房源会加入当前浏览器的「我的房源」。每条房源分别保存和导入对应链接；小红书原帖链接不能用于编辑。丢失管理链接且原浏览器也无法使用时，请通过原平台联系管理员核验后重发，旧链接会失效。</p><div class="form-actions"><button type="submit" class="button dark">验证并导入</button></div><p class="error" role="alert"></p></form></div>`;
   $('#refresh-mine').addEventListener('click',()=>route());
@@ -254,7 +265,7 @@ async function ownerPage(rid,token) {
   app.innerHTML = `<div class="form-wrap">${head('管理我的房源','查看、修改房源信息或更新出租状态。保存信息后重新进入待审核，审核通过才会公开。')}
     <p><a class="inline-link" href="#my-listings">返回我的房源 ↗</a></p>
     ${remembered ? '' : '<p class="error">本浏览器无法保存凭证，请保留本页专属链接。</p>'}
-    <div class="form-card"><span class="badge">${esc(l.房源状态)}</span><h2 class="space">${esc(l.小区 || '小区待补充')}</h2><p class="field-help">房源编号：${esc(rid)}<br>最近更新：${esc(fmt(l.更新时间))}</p>
+    <div class="form-card">${listingState(l)}<h2 class="space">${esc(l.小区 || '小区待补充')}</h2><p class="field-help">房源编号：${esc(rid)}<br>最近更新：${esc(fmt(l.更新时间))}</p>
     <div class="form-actions">
     ${['未出租','洽谈中'].includes(l.房源状态) ? '<button class="button" data-owner-status="洽谈中">正在洽谈</button><button class="button dark" data-owner-status="已出租">已出租，下架</button>':''}
     ${['洽谈中','已出租'].includes(l.房源状态) ? '<button class="button" data-owner-status="待审核">申请重新审核</button>':''}
@@ -328,6 +339,7 @@ async function refreshStale(error) {
   catch {error.message += ' 刷新失败，请重新加载页面后核对。';}
 }
 async function adminAction(fn,button,message = '已保存') {
+  const before = button?.textContent;
   if (button) {button.disabled = true;button.textContent = '正在处理…';}
   try {
     await fn();
@@ -338,7 +350,7 @@ async function adminAction(fn,button,message = '已保存') {
     await refreshStale(e);
     if ($('#admin-feedback')) {$('#admin-feedback').className = 'error';$('#admin-feedback').textContent = e.message;}
     toast(e.message);
-  } finally {if (button) {button.disabled = false;button.textContent = button.dataset.status === '未出租' ? '审核通过' : '标记已租';}}
+  } finally {if (button) {button.disabled = false;button.textContent = before;}}
 }
 function confirmListingAction(l,permanent = false) {
   const title = permanent ? '永久删除房源' : '确认下架房源';
@@ -364,15 +376,16 @@ function renderAdminTab() {
   const target = $('#admin-content');
   if (activeTab === 'listings') {
     const list = [...adminData.listings].sort((a,b) => Number(b.房源状态 === '待审核')-Number(a.房源状态 === '待审核'));
-    target.innerHTML = list.map(l => `<article class="admin-card"><div class="admin-status"><span class="badge">${esc(l.房源状态)}</span><span class="badge muted">${esc(l.房源类型)}</span>${l._demo ? '<span class="badge pin">示例</span>':''}</div>
+    target.innerHTML = list.map(l => `<article class="admin-card">${listingState(l)}<div class="admin-status"><span class="badge muted">${esc(l.房源类型)}</span>${l._demo ? '<span class="badge pin">示例</span>':''}</div>
       <h3 class="space">${esc(l.小区 || '小区待补充')} · ¥${esc(l['月租（数字）'] || '—')}</h3><p>${esc(l.区域)} · ${esc(l.户型)} · ${esc(l.地铁)}<br>房源ID：${esc(l.房源ID)}<br>备注：${esc(l.内部备注)}</p>
       ${l['分享原文（管理员可见）'] || l['房源原文（管理员可见）'] ? `<details class="space"><summary>查看原始分享和房源文案</summary><p>分享原文：</p><pre>${esc(l['分享原文（管理员可见）'] || '未提供')}</pre><p>完整房源文案：</p><pre>${esc(l['房源原文（管理员可见）'] || '未提供；分享标题不代表完整正文')}</pre></details>` : ''}
       ${l.来源链接 ? `<a href="${esc(l.来源链接)}" target="_blank" rel="noopener noreferrer">核对原帖 ↗</a>`:''}<div class="actions"><button class="button small" data-edit="${esc(l.房源ID)}">核对 / 修改字段</button>
-      <button class="button dark small" data-status="未出租" data-id="${esc(l.房源ID)}">审核通过</button><button class="button small" data-status="已出租" data-id="${esc(l.房源ID)}">标记已租</button>
-      <button class="button small danger" data-status="虚假下架" data-id="${esc(l.房源ID)}">下架</button><button class="button small danger" data-delete="${esc(l.房源ID)}">永久删除</button><button class="button small" data-recover-owner="${esc(l.房源ID)}">重发房东管理链接</button></div></article>`).join('') || '<div class="empty">还没有房源。请先提交真实房源。</div>';
+      <button class="button dark small" data-status="未出租" data-id="${esc(l.房源ID)}" ${l.房源状态 === '未出租' ? 'disabled' : ''}>${l.房源状态 === '未出租' ? '已上架' : ['虚假下架','已出租','洽谈中'].includes(l.房源状态) ? '重新上架' : '审核通过'}</button><button class="button small" data-status="已出租" data-id="${esc(l.房源ID)}" ${l.房源状态 === '已出租' ? 'disabled' : ''}>标记已租</button>
+      <button class="button small danger" data-status="虚假下架" data-id="${esc(l.房源ID)}" ${l.房源状态 === '虚假下架' ? 'disabled' : ''}>${l.房源状态 === '虚假下架' ? '已下架' : '下架'}</button><button class="button small danger" data-delete="${esc(l.房源ID)}">永久删除</button><button class="button small" data-recover-owner="${esc(l.房源ID)}">重发房东管理链接</button></div></article>`).join('') || '<div class="empty">还没有房源。请先提交真实房源。</div>';
     document.querySelectorAll('[data-status]').forEach(b => b.addEventListener('click',() => {
       const l = adminData.listings.find(l => l.房源ID === b.dataset.id);
       if (b.dataset.status === '虚假下架') return confirmListingAction(l);
+      if (b.dataset.status === '未出租' && ['虚假下架','已出租','洽谈中'].includes(l.房源状态)) return editListing(l,true);
       adminAction(() => api(`/api/admin/listings/${l.房源ID}`,{admin:true,method:'PATCH',body:{status:b.dataset.status,version:l._version}}),b);
     }));
     document.querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',()=>confirmListingAction(adminData.listings.find(l=>l.房源ID===b.dataset.delete),true)));
@@ -437,15 +450,22 @@ function recoverOwnerLink(l) {
     $('#copy-recovered-owner').addEventListener('click',()=>copy(result.manageUrl));
   });
 }
-function editListing(l) {
-  $('#detail-content').innerHTML = `<h2>核对房源字段</h2><form id="edit-form">${extractionFields({...l,月租:l['月租（数字）']})}<div class="form-grid space">
-    ${select('房源类型','房源类型',['房东直租','二房东','中介'],l.房源类型)}${select('状态','房源状态',['待审核','未出租','洽谈中','已出租','虚假下架'],l.房源状态)}
-    <div class="full">${field('内部备注（仅管理员）','内部备注','text',l.内部备注)}</div></div><div class="form-actions"><button type="submit" class="button dark">保存审核结果</button></div></form>`;
+function editListing(l,relist = false) {
+  $('#detail-content').innerHTML = `<h2>${relist ? '核对并重新上架' : '核对房源字段'}</h2>${listingState(l)}
+    ${relist ? '<p>请先核验房源仍真实可租，并补齐区域、小区、户型和月租。保存后状态改为“未出租”，保留原房源编号；房东直租会重新出现在公开看板。</p>' : ''}
+    <form id="edit-form">${extractionFields({...l,月租:l['月租（数字）']})}<div class="form-grid space">
+    ${select('房源类型','房源类型',['房东直租','二房东','中介'],l.房源类型)}${select('状态','房源状态',['待审核','未出租','洽谈中','已出租','虚假下架'],relist ? '未出租' : l.房源状态,relist ? 'disabled' : '')}
+    <div class="full">${field('内部备注（仅管理员）','内部备注','text',l.内部备注)}</div></div>${relist ? consent('我已核验房源真实且仍可出租，确认以上信息准确，同意重新上架。') : ''}<div class="form-actions"><button type="submit" class="button dark">${relist ? '确认重新上架' : '保存审核结果'}</button></div></form>`;
+  if (relist) for (const name of ['区域','小区','户型','月租']) $('#edit-form').elements.namedItem(name).required = true;
   $('#detail-dialog').showModal();
   submitForm($('#edit-form'),async f => {
     const fields = Object.fromEntries(f); fields['月租（数字）'] = fields.月租; delete fields.月租;
-    await api(`/api/admin/listings/${l.房源ID}`,{admin:true,method:'PATCH',body:{fields,status:fields.房源状态,version:l._version}});
-    $('#detail-dialog').close();await admin();toast('已保存审核结果');
+    delete fields.consent;
+    try {await api(`/api/admin/listings/${l.房源ID}`,{admin:true,method:'PATCH',body:{fields,status:relist ? '未出租' : fields.房源状态,version:l._version}});}
+    catch(e) {await refreshStale(e);throw e;}
+    $('#detail-dialog').close();await admin();
+    const message = relist ? (fields.房源类型 === '房东直租' ? '已重新上架，当前状态：未出租。' : '当前状态已改为未出租；非房东直租不进入公开看板。') : '已保存审核结果';
+    $('#admin-feedback').textContent = message;toast(message);
   });
 }
 let navigation = 0;
