@@ -8,6 +8,7 @@ import {schema, publicFields, regions, statuses, types, elevatorStatuses} from '
 import {InputError, clean, sourceLink, canonical, extract, date, number, choice, matches, normalizeExtraction, parseShare, originalText} from './lib/domain.mjs';
 import * as vika from './lib/vika.mjs';
 import {cloudStore} from './lib/cloud-store.mjs';
+import {pinInfo} from './public/pinning.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const demo = process.env.DEMO_MODE === 'true';
@@ -88,8 +89,9 @@ function defaults(kind) {
     f.type === 'Checkbox' ? false : f.type === 'MultiSelect' ? [] : '']));
 }
 function publicListing(r) {
+  const pin = pinInfo(r.fields);
   return {...Object.fromEntries(publicFields.map(k => [k,r.fields[k]])), _demo:Boolean(r.demo),
-    _pinned:Boolean(r.fields.是否优选置顶 && Date.parse(r.fields.置顶有效期) > Date.now())};
+    _pinned:pin.active, _paidPinned:pin.paid};
 }
 const ownerEditableFields = ['区域','小区','地铁','户型','月租（数字）','楼层','是否有电梯','面积','付款方式','朝向','配套','是否可养宠','最早入住时间','房源类型','提交人联系方式（管理员可见）','房源原文（管理员可见）'];
 function ownerListing(r) {
@@ -151,11 +153,14 @@ function matchAll() {
   });
   return count;
 }
+function missingPublicationFields(fields) {
+  return ['区域','小区','户型','月租（数字）'].filter(k => !fields[k]);
+}
 function updateStatus(r, status, actor = '管理员') {
   const previous = r.fields.房源状态;
   if (previous === status) return r;
   if (['未出租','洽谈中'].includes(status)) {
-    if (!r.fields.区域 || !r.fields.小区 || !r.fields.户型 || !r.fields['月租（数字）'])
+    if (missingPublicationFields(r.fields).length)
       throw new InputError('发布前需补齐区域、小区、户型和月租。');
   }
   r.fields.房源状态 = status; r.fields.更新时间 = now();
@@ -517,6 +522,49 @@ async function api(req,res,url) {
       vika:Object.fromEntries(Object.keys(schema).map(k => [k,vika.configured(k)])),wecom:Boolean(process.env.WECOM_WEBHOOK_URL),
       wecomAdmin:Boolean(process.env.WECOM_ADMIN_WEBHOOK_URL),
       automation:Boolean(automationToken)},audit:db.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 50').all()});
+  }
+  if (path === '/api/admin/listings/approve-all' && method === 'POST') {
+    const b = await body(req);
+    if (b.confirm !== true) throw new InputError('请确认已核对本批房源，可以批量审核。');
+    if (!Array.isArray(b.listings) || !b.listings.length ||
+        b.listings.some(l => !l || typeof l.id !== 'string' || !l.id || l.id.length > 200 ||
+          !Number.isInteger(l.version) || l.version < 1) ||
+        new Set(b.listings.map(l => l.id)).size !== b.listings.length)
+      throw new InputError('请刷新列表后提交有效且不重复的房源编号与版本。');
+    const approved = [], skipped = [];
+    for (const item of b.listings) {
+      const r = one(item.id);
+      const name = r?.fields.小区 || '小区待补充';
+      let reason;
+      if (!r || r.kind !== 'listings') reason = '房源已不存在。';
+      else if (r.version !== item.version) reason = '房源已更新，请重新核对。';
+      else if (r.fields.房源状态 !== '待审核') reason = '当前不是待审核状态。';
+      else {
+        const missing = missingPublicationFields(r.fields);
+        if (missing.length) reason = `缺少${missing.map(k => k === '月租（数字）' ? '月租' : k).join('、')}，请补齐后审核。`;
+      }
+      if (reason) {skipped.push({id:item.id,name,reason});continue;}
+      tx(() => updateStatus(r,'未出租','管理员批量审核'));
+      approved.push({id:r.id,name});
+    }
+    if (approved.length) matchAll();
+    return json(res,{total:b.listings.length,approved,skipped});
+  }
+  const pinPath = path.match(/^\/api\/admin\/listings\/([^/]+)\/pin$/);
+  if (pinPath && method === 'PATCH') {
+    const b = await body(req), r = requireRecord(pinPath[1],'listings');
+    if (typeof b.pinned !== 'boolean') throw new InputError('请明确选择置顶或取消置顶。');
+    if (b.version !== r.version) throw new InputError('房源已更新，请刷新后操作。',409);
+    if (b.pinned && (r.fields.房源状态 !== '未出租' || r.fields.房源类型 !== '房东直租'))
+      throw new InputError('请先审核通过为未出租的房东直租房源，再设置置顶。');
+    tx(() => {
+      r.fields.是否优选置顶 = b.pinned;
+      r.fields.置顶有效期 = '';
+      r.fields.更新时间 = now();
+      save('listings',r.fields);
+      audit(b.pinned ? '管理员置顶房源（持续至取消）' : '管理员取消房源置顶',r.id);
+    });
+    return json(res,{ok:true,pinned:b.pinned});
   }
   const editPath = path.match(/^\/api\/admin\/listings\/([^/]+)$/);
   if (editPath && method === 'DELETE') {
