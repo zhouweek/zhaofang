@@ -16,7 +16,7 @@ async function api(path,opts = {}) {
   if (owner) headers['X-Owner-Token'] = owner;
   const res = await fetch(path,{...rest,headers,body:rest.body ? JSON.stringify(rest.body) : undefined});
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || '请求失败');
+  if (!res.ok) {const error = new Error(data.error || '请求失败');error.status = res.status;throw error;}
   return data;
 }
 function toast(message) { clearTimeout(toastTimer); $('#toast').textContent = message; $('#toast').classList.add('show'); toastTimer = setTimeout(() => $('#toast').classList.remove('show'),4000); }
@@ -317,13 +317,48 @@ async function admin() {
     <div class="metrics"><div class="metric"><span>待审核房源</span><strong>${adminData.listings.filter(l => l.房源状态 === '待审核').length}</strong></div>
     <div class="metric"><span>待复核举报</span><strong>${adminData.reports.filter(r => r.处理状态 === '待复核').length}</strong></div>
     <div class="metric"><span>待匹配需求</span><strong>${adminData.demands.filter(d => d.需求状态 === '待匹配').length}</strong></div><div class="metric"><span>待发送通知</span><strong>${adminData.events.filter(e => !e.sent_at).length}</strong></div></div>
-    <div class="admin-tabs">${[['listings','房源审核'],['demands','供需匹配'],['reports','举报复核'],['events','群消息队列'],['rights','权益台账'],['settings','接入设置']].map(([key,title]) => `<button data-tab="${key}" class="${activeTab === key ? 'active':''}">${title}</button>`).join('')}</div><div id="admin-content"></div>`;
+    <p id="admin-feedback" role="status" aria-live="polite"></p><div class="admin-tabs">${[['listings','房源审核'],['demands','供需匹配'],['reports','举报复核'],['events','群消息队列'],['rights','权益台账'],['settings','接入设置']].map(([key,title]) => `<button data-tab="${key}" class="${activeTab === key ? 'active':''}">${title}</button>`).join('')}</div><div id="admin-content"></div>`;
   $('#logout').addEventListener('click',() => {sessionStorage.removeItem('adminToken');admin().catch(e => toast(e.message));});
   document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click',() => {activeTab = b.dataset.tab;renderAdminTab();document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('active',x.dataset.tab === activeTab));}));
   renderAdminTab();
 }
-async function adminAction(fn) {
-  try {await fn();await admin();toast('已保存');} catch(e) {toast(e.message);}
+async function refreshStale(error) {
+  if (error.status !== 409 && error.status !== 404) return;
+  try {await admin();error.message += ' 列表已刷新，请关闭弹窗并核对当前记录后重试。';}
+  catch {error.message += ' 刷新失败，请重新加载页面后核对。';}
+}
+async function adminAction(fn,button,message = '已保存') {
+  if (button) {button.disabled = true;button.textContent = '正在处理…';}
+  try {
+    await fn();
+    try {await admin();} catch {message += '，列表刷新失败，请重新加载页面。';}
+    if ($('#admin-feedback')) $('#admin-feedback').textContent = message;
+    toast(message);
+  } catch(e) {
+    await refreshStale(e);
+    if ($('#admin-feedback')) {$('#admin-feedback').className = 'error';$('#admin-feedback').textContent = e.message;}
+    toast(e.message);
+  } finally {if (button) {button.disabled = false;button.textContent = button.dataset.status === '未出租' ? '审核通过' : '标记已租';}}
+}
+function confirmListingAction(l,permanent = false) {
+  const title = permanent ? '永久删除房源' : '确认下架房源';
+  $('#detail-content').innerHTML = `<h2>${title}</h2><p>${esc(l.小区 || '小区待补充')} · ${esc(l.房源ID)}</p>
+    <p>${permanent ? '将从维格云永久删除这条房源及相关举报，清理匹配和旧通知。收款台账保留，旧房东管理链接失效，此操作无法撤销。删除成功后，同一原帖链接可以重新提交，仍需审核。' : '下架后租客无法在公开看板看到这条房源，记录仍保留。同一原帖链接仍不能重复提交；需要重新展示时由管理员复核并改回“未出租”。'}</p>
+    <form id="confirm-listing-action">${permanent ? consent('我确认永久删除此房源，理解删除后无法恢复。') : ''}
+      <div class="form-actions"><button type="button" class="button" id="cancel-listing-action">取消</button><button type="submit" class="button danger">${permanent ? '确认永久删除' : '确认下架'}</button></div><p class="error" role="alert"></p></form>`;
+  $('#detail-dialog').showModal();
+  $('#cancel-listing-action').addEventListener('click',() => $('#detail-dialog').close());
+  submitForm($('#confirm-listing-action'),async () => {
+    try {
+      await api(`/api/admin/listings/${encodeURIComponent(l.房源ID)}`,{admin:true,method:permanent ? 'DELETE' : 'PATCH',
+        body:permanent ? {confirm:true,version:l._version} : {status:'虚假下架',version:l._version}});
+    } catch(e) {await refreshStale(e);throw e;}
+    $('#detail-dialog').close();
+    let message = permanent ? '已从维格云永久删除，可使用同一原帖链接重新提交审核。' : '房源已下架，记录仍保留。';
+    try {await admin();} catch {message += ' 列表刷新失败，请重新加载页面。';}
+    if ($('#admin-feedback')) $('#admin-feedback').textContent = message;
+    toast(message);
+  });
 }
 function renderAdminTab() {
   const target = $('#admin-content');
@@ -334,11 +369,13 @@ function renderAdminTab() {
       ${l['分享原文（管理员可见）'] || l['房源原文（管理员可见）'] ? `<details class="space"><summary>查看原始分享和房源文案</summary><p>分享原文：</p><pre>${esc(l['分享原文（管理员可见）'] || '未提供')}</pre><p>完整房源文案：</p><pre>${esc(l['房源原文（管理员可见）'] || '未提供；分享标题不代表完整正文')}</pre></details>` : ''}
       ${l.来源链接 ? `<a href="${esc(l.来源链接)}" target="_blank" rel="noopener noreferrer">核对原帖 ↗</a>`:''}<div class="actions"><button class="button small" data-edit="${esc(l.房源ID)}">核对 / 修改字段</button>
       <button class="button dark small" data-status="未出租" data-id="${esc(l.房源ID)}">审核通过</button><button class="button small" data-status="已出租" data-id="${esc(l.房源ID)}">标记已租</button>
-      <button class="button small danger" data-status="虚假下架" data-id="${esc(l.房源ID)}">下架</button><button class="button small" data-recover-owner="${esc(l.房源ID)}">重发房东管理链接</button></div></article>`).join('') || '<div class="empty">还没有房源。请先提交真实房源。</div>';
+      <button class="button small danger" data-status="虚假下架" data-id="${esc(l.房源ID)}">下架</button><button class="button small danger" data-delete="${esc(l.房源ID)}">永久删除</button><button class="button small" data-recover-owner="${esc(l.房源ID)}">重发房东管理链接</button></div></article>`).join('') || '<div class="empty">还没有房源。请先提交真实房源。</div>';
     document.querySelectorAll('[data-status]').forEach(b => b.addEventListener('click',() => {
       const l = adminData.listings.find(l => l.房源ID === b.dataset.id);
-      adminAction(() => api(`/api/admin/listings/${l.房源ID}`,{admin:true,method:'PATCH',body:{status:b.dataset.status,version:l._version}}));
+      if (b.dataset.status === '虚假下架') return confirmListingAction(l);
+      adminAction(() => api(`/api/admin/listings/${l.房源ID}`,{admin:true,method:'PATCH',body:{status:b.dataset.status,version:l._version}}),b);
     }));
+    document.querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',()=>confirmListingAction(adminData.listings.find(l=>l.房源ID===b.dataset.delete),true)));
     document.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click',() => editListing(adminData.listings.find(l => l.房源ID === b.dataset.edit))));
     document.querySelectorAll('[data-recover-owner]').forEach(b=>b.addEventListener('click',()=>recoverOwnerLink(adminData.listings.find(l=>l.房源ID===b.dataset.recoverOwner))));
   }

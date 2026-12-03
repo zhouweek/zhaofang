@@ -9,16 +9,24 @@ const temp = mkdtempSync(join(tmpdir(),'jingju-cloud-'));
 const fixture = join(temp,'vika.json'), fault = join(temp,'fault'), preload = join(temp,'mock.mjs');
 writeFileSync(fixture,'{}');
 writeFileSync(preload,`
-import {readFileSync,writeFileSync,existsSync} from 'node:fs';
+import {readFileSync,writeFileSync,existsSync,unlinkSync} from 'node:fs';
 const original = globalThis.fetch;
 globalThis.fetch = async (url,options={}) => {
   if (!String(url).startsWith('https://vika.cn/')) return original(url,options);
   const table = new URL(url).pathname.split('/')[4], method = options.method || 'GET';
-  if (table !== 'dstsystem' && method !== 'GET' && existsSync(process.env.CLOUD_FAULT)) throw new Error('Injected outage');
+  const failAfterDelete = existsSync(process.env.CLOUD_FAULT) && readFileSync(process.env.CLOUD_FAULT,'utf8') === 'after-delete';
+  if (table !== 'dstsystem' && method !== 'GET' && existsSync(process.env.CLOUD_FAULT) && !failAfterDelete) throw new Error('Injected outage');
   const state = JSON.parse(readFileSync(process.env.CLOUD_FIXTURE,'utf8'));
   const rows = state[table] ||= [];
   let records = rows;
-  if (method !== 'GET') {
+  if (method === 'DELETE') {
+    const ids = new URL(url).searchParams.getAll('recordIds[]');
+    if (!ids.length) throw new Error('Missing recordIds[]');
+    state[table] = rows.filter(r => !ids.includes(r.recordId));
+    records = [];
+    writeFileSync(process.env.CLOUD_FIXTURE,JSON.stringify(state));
+    if (failAfterDelete) {unlinkSync(process.env.CLOUD_FAULT);throw new Error('Lost DELETE acknowledgement');}
+  } else if (method !== 'GET') {
     records = JSON.parse(options.body).records.map(r => {
       if (method === 'PATCH') {
         const old = rows.find(x => x.recordId === r.recordId);
@@ -170,6 +178,46 @@ try {
   await call(ownerUrl,'PATCH',{version:mine._version,consent:true,fields:{小区:'绕过下架'}},null,newOwner,403);
   console.log('PASS owner editing: permission, privacy, stale versions, re-review and cloud restart');
   console.log('PASS verified admin recovery: renewed owner credentials persist and old links are rejected');
+  const deleteUrl = `/api/admin/listings/${listing.id}`;
+  await call('/api/admin/rights','POST',{type:'文案优化',nickname:'保留台账',listingId:listing.id,
+    note:'已核对收款',paymentConfirmed:true},admin,null,201);
+  await call('/api/reports','POST',{listingId:listing.id,type:'其他',description:'隔离删除验收',nickname:'测试',consent:true},null,null,201);
+  const reSubmit = {consent:true,url:'https://xhslink.cn/o/cloudAcceptance',shareText,copy:originalCopy,
+    manual:true,type:'房东直租',fields:{区域:'海淀',小区:'隔离验收数据',户型:'一室一厅',月租:4200}};
+  await call('/api/listings','POST',reSubmit,null,null,409);
+  await call(deleteUrl,'DELETE',{confirm:true,version:mine._version},null,newOwner,401);
+  await call(deleteUrl,'DELETE',{version:mine._version},admin,null,400);
+  await call(deleteUrl,'DELETE',{confirm:true,version:mine._version-1},admin,null,409);
+  assert.equal((await call('/api/admin/dashboard','GET',null,admin)).listings.length,1);
+  // Simulate a remote DELETE that succeeds, but whose acknowledgement is lost.
+  writeFileSync(fault,'after-delete');
+  await call(deleteUrl,'DELETE',{confirm:true,version:mine._version},admin,null,500);
+  await stop();await start();
+  dash = await call('/api/admin/dashboard','GET',null,admin);
+  assert.equal(dash.listings.length,0);
+  assert.equal(dash.reports.length,0);
+  assert.equal(dash.pairs.length,0);
+  assert.ok(dash.rights.some(x => x.用户昵称 === '保留台账' && x.绑定房源 === '' && x.支付备注 === '已核对收款'));
+  assert.equal(dash.events.some(x => x.message.includes(listing.id) || x.message.includes('cloudAcceptance')),false);
+  await call(ownerUrl,'GET',null,null,newOwner,404);
+  await call(deleteUrl,'DELETE',{confirm:true,version:mine._version},admin,null,404);
+  const deletedState = JSON.parse(readFileSync(fixture,'utf8'));
+  assert.equal(deletedState.dstlistings.length,0);
+  assert.equal(deletedState.dstreports.length,0);
+  for (const row of deletedState.dstsystem) {
+    assert.equal(row.fields.内容.includes('cloudAcceptance'),false,'private originals remain in journal');
+    assert.equal(row.fields.内容.includes(updatedCopy),false,'private copy remains in journal');
+  }
+  const replacement = await call('/api/listings','POST',reSubmit,null,null,201);
+  assert.notEqual(replacement.id,listing.id);
+  assert.notEqual(replacement.manageUrl,renewed.manageUrl);
+  await stop();await start();
+  dash = await call('/api/admin/dashboard','GET',null,admin);
+  assert.equal(dash.listings.length,1);
+  assert.equal(dash.listings[0].房源ID,replacement.id);
+  assert.equal(dash.listings[0].房源状态,'待审核');
+  console.log('PASS permanent delete: authorization, confirmation, stale versions, cascade, retained payments');
+  console.log('PASS lost DELETE response recovery, original cleanup in both cloud journals and same-link resubmission');
   console.log('Cloud acceptance passed; isolated fixture: '+temp);
 } finally {
   if (child && child.exitCode == null) await stop();

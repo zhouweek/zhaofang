@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-03",
+  "syntax": "PASS",
+  "isolatedCloud": {
+    "adminAuthentication": "PASS",
+    "explicitDeletionConfirmation": "PASS",
+    "staleVersionRejection": "PASS",
+    "businessRecordAndReportDeletion": "PASS",
+    "matchAndNotificationCleanup": "PASS",
+    "paymentLedgerRetainedAndDetached": "PASS",
+    "lostDeleteAcknowledgementAndRestartRecovery": "PASS",
+    "privateOriginalsRemovedFromBothCurrentJournalSlots": "PASS",
+    "oldOwnerLinkInvalidated": "PASS",
+    "downlistedSameSourceRejected": "PASS",
+    "deletedSameSourceResubmittedAsPendingReview": "PASS"
+  },
+  "isolatedUi": {
+    "widths": [390, 1280],
+    "cancelHasNoMutation": "PASS",
+    "staleRecordRefreshAndPersistentError": "PASS",
+    "confirmedDownlistingAndDeletion": "PASS",
+    "sameSourceResubmission": "PASS",
+    "pageErrors": [],
+    "horizontalOverflow": false
+  },
+  "productionRecordsDeletedDuringTesting": 0
+}

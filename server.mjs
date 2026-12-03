@@ -46,6 +46,9 @@ CREATE TABLE IF NOT EXISTS rights_users (
 CREATE TABLE IF NOT EXISTS sync_jobs (
   record_id TEXT PRIMARY KEY REFERENCES records(id), error TEXT, last_try TEXT
 );
+CREATE TABLE IF NOT EXISTS delete_jobs (
+  record_id TEXT PRIMARY KEY, kind TEXT NOT NULL, remote_id TEXT
+);
 CREATE TABLE IF NOT EXISTS audit (
   id INTEGER PRIMARY KEY, action TEXT NOT NULL, record_id TEXT, created_at TEXT NOT NULL
 );`);
@@ -164,6 +167,26 @@ function updateStatus(r, status, actor = '管理员') {
   if (!r.demo && ['已出租','虚假下架'].includes(status))
     event('published',`房源已下架｜${r.fields.小区}（${status}）\n房源ID：${r.id}\n总看板：${base}`);
   return result;
+}
+function deleteListing(r) {
+  const removed = [r,...all('reports').filter(x => x.fields.关联房源 === r.id)];
+  for (const right of all('rights').filter(x => x.fields.绑定房源 === r.id)) {
+    right.fields.绑定房源 = '';
+    save('rights',right.fields); // Retain the payment ledger, detach the listing.
+  }
+  db.prepare('DELETE FROM match_pairs WHERE listing_id=?').run(r.id);
+  const markers = [r.id,r.fields.来源链接,...removed.map(x => x.id)].filter(Boolean);
+  for (const e of db.prepare('SELECT id,message FROM events').all()) {
+    if (markers.some(m => e.message.includes(m))) db.prepare('DELETE FROM events WHERE id=?').run(e.id);
+  }
+  for (const row of removed) {
+    if (!row.demo && (cloud || row.remote_id))
+      db.prepare('INSERT OR REPLACE INTO delete_jobs VALUES(?,?,?)').run(row.id,row.kind,row.remote_id);
+    db.prepare('DELETE FROM sync_jobs WHERE record_id=?').run(row.id);
+    db.prepare('DELETE FROM audit WHERE record_id=?').run(row.id);
+    db.prepare('DELETE FROM records WHERE id=?').run(row.id);
+  }
+  audit('管理员永久删除房源',r.id);
 }
 async function listingInput(b) {
   const source = parseShare(b.shareText || b.url);
@@ -496,6 +519,14 @@ async function api(req,res,url) {
       automation:Boolean(automationToken)},audit:db.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 50').all()});
   }
   const editPath = path.match(/^\/api\/admin\/listings\/([^/]+)$/);
+  if (editPath && method === 'DELETE') {
+    const b = await body(req), r = requireRecord(editPath[1],'listings');
+    if (b.confirm !== true) throw new InputError('请先确认永久删除。');
+    if (b.version !== r.version) throw new InputError('记录已被更新，请刷新后操作。',409);
+    if (!cloud && !r.demo && r.remote_id) throw new InputError('请在维格云持久化部署中执行永久删除。',409);
+    tx(() => deleteListing(r));
+    return json(res,{ok:true,deletedId:r.id});
+  }
   if (editPath && method === 'PATCH') {
     const b = await body(req); const r = requireRecord(editPath[1],'listings');
     if (b.version !== r.version) throw new InputError('记录已被更新，请刷新后操作。',409);
