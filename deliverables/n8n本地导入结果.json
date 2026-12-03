@@ -1,5 +1,5 @@
 {
-  "importedAt": "2026-12-03T03:11:16.180Z",
+  "importedAt": "2026-12-03T04:05:00.705Z",
   "credentialId": "498b7d4a06910854",
   "workflows": [
     {
@@ -23,5 +23,6 @@
       "active": false
     }
   ],
+  "appBase": "https://jingju-beijing.onrender.com",
   "note": "实际凭据已绑定并由n8n加密保存；工作流默认未启用，外部服务配置后再启用。"
 }

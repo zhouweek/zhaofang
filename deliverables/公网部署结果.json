@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-03",
+  "publicUrl": "https://jingju-beijing.onrender.com",
+  "service": "jingju-beijing",
+  "serviceId": "srv-dc8ek7i9lscs73817j40",
+  "deploymentId": "dep-dc8ek7q9lscs73817kag",
+  "deployedCommit": "abf7258",
+  "status": "Live",
+  "hostingPlan": "Free",
+  "computePriceUsdPerMonth": 0,
+  "persistentDisk": false,
+  "dataBackend": "vika",
+  "sqliteUse": "temporary in-memory query index only",
+  "checks": {
+    "httpsConfig": 200,
+    "adminDashboard": 200,
+    "vikaBusinessTablesConnected": 4,
+    "pendingWrites": 0,
+    "landlordEntry": "PASS",
+    "tenantEntry": "PASS",
+    "mobileWidth": 390,
+    "desktopWidth": 1280,
+    "horizontalOverflow": false,
+    "pageErrors": [],
+    "isolatedRestartAndWriteRecovery": "PASS",
+    "n8nPublicTargetsActive": 4,
+    "n8nProductionSuccessAfterMigration": 4
+  },
+  "limitations": [
+    "Render free instances sleep when idle; first access can take 50 seconds or longer.",
+    "Free runtime and traffic quotas are shared within the workspace.",
+    "n8n runs locally; scheduled workflows pause when the computer shuts down.",
+    "AI and WeCom webhooks are not configured; rule extraction and manual copying are active.",
+    "No real rental listings have been supplied."
+  ]
+}

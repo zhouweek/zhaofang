@@ -5,6 +5,10 @@ import {createHash,randomUUID} from 'node:crypto';
 const root = fileURLToPath(new URL('../',import.meta.url));
 const folder = `${root}data/n8n-import`;
 const marker = `${folder}/imported.json`;
+const appBase = (process.env.N8N_APP_BASE_URL || 'http://127.0.0.1:3210').replace(/\/$/,'');
+const target = new URL(appBase);
+if (target.protocol !== 'https:' && !['localhost','127.0.0.1'].includes(target.hostname))
+  throw new Error('n8n公网目标必须使用HTTPS。');
 if (!process.env.AUTOMATION_TOKEN || !process.env.N8N_ENCRYPTION_KEY) throw new Error('缺少本地自动化或n8n加密密钥。');
 if (existsSync(marker) && !process.argv.includes('--refresh')) {
   console.log('工作流已经导入，跳过重复导入，保留后续在n8n界面作出的修改。');
@@ -24,7 +28,7 @@ for (let index = 1; index <= 4; index++) {
   w.versionId = randomUUID();
   w.active = false;
   for (const node of w.nodes.filter(n => n.type === 'n8n-nodes-base.httpRequest')) {
-    node.parameters.url = node.parameters.url.replace('http://app:3210','http://127.0.0.1:3210');
+    node.parameters.url = node.parameters.url.replace('http://app:3210',appBase);
     node.credentials = {httpHeaderAuth:{id:credentialId,name:'京居本地自动化授权'}};
   }
   workflows.push(w);
@@ -46,7 +50,7 @@ for (const [command,input] of [['import:credentials',credentialFile],['import:wo
 }
 const record = {importedAt:new Date().toISOString(),credentialId,
   workflows:workflows.map(w => ({id:w.id,name:w.name,active:false})),
-  note:'实际凭据已绑定并由n8n加密保存；工作流默认未启用，外部服务配置后再启用。'};
+  appBase,note:'实际凭据已绑定并由n8n加密保存；工作流默认未启用，外部服务配置后再启用。'};
 writeFileSync(marker,JSON.stringify(record,null,2),{mode:0o600});
 writeFileSync(`${root}deliverables/n8n本地导入结果.json`,JSON.stringify(record,null,2));
 // Remove plaintext credential from the import file after n8n encrypts it.

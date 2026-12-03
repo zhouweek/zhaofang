@@ -1,6 +1,8 @@
 # 京居 · 北京租房信息看板
 
-已实现：公开直租筛选、房源提交与结构化预填、管理员审核、租客需求、匹配、举报复核、专属状态管理、消息队列、会员台账、UGC赠送、付费置顶到期排序、维格表镜像及 n8n 工作流。无小红书爬虫，无手机号/微信号字段。
+正式统一入口：**https://jingju-beijing.onrender.com**。首页提供房东录入与租客查询两个入口，Render 免费实例已上线，正式数据保存到维格云。
+
+已实现：公开直租筛选、房源提交与结构化预填、管理员审核、租客需求、匹配、举报复核、专属状态管理、消息队列、会员台账、UGC赠送、付费置顶到期排序、维格云持久化及 n8n 工作流。无小红书爬虫，无手机号/微信号字段。
 
 ## 本地运行
 
@@ -31,7 +33,7 @@ npm install --prefix data/n8n-runtime --no-audit --no-fund n8n@2.0.0
 npm run n8n
 ```
 
-n8n界面为 http://localhost:5678 ，只监听本机。其业务配置保存在 `data/n8n`，运行包保存在 `data/n8n-runtime`。本机直接启动时，工作流HTTP节点的地址应改为 `http://127.0.0.1:3210`。
+n8n界面为 http://localhost:5678 ，只监听本机。其业务配置保存在 `data/n8n`，运行包保存在 `data/n8n-runtime`。`N8N_APP_BASE_URL` 指定工作流HTTP目标；当前已设置为公网 `https://jingju-beijing.onrender.com`。修改目标后重新导入、发布并重启n8n。
 
 `npm run n8n:import` 可直接导入四个工作流并绑定私有自动化凭据；默认停用，重复运行不覆盖已导入修改。`npm run vika:provision` 在私有 `.env` 配置真实Vika Token后，自动定位“北京直租信息看板”空间、创建/复用四表并核验字段。当前实际部署状态见 `deliverables/部署进度.md`。
 
