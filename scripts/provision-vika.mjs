@@ -84,14 +84,17 @@ try {
     }
     let remote = (await request(`/datasheets/${tableId}/fields`)).fields;
     if (!Array.isArray(remote)) throw new Error(`${spec.name}字段读取失败。`);
-    if (kind === 'listings' && process.argv.includes('--add-floor-fields')) {
-      const allowed = ['楼层','是否有电梯'];
+    if (kind === 'listings' && (process.argv.includes('--add-floor-fields') || process.argv.includes('--add-source-fields'))) {
+      const allowed = [
+        ...(process.argv.includes('--add-floor-fields') ? ['楼层','是否有电梯'] : []),
+        ...(process.argv.includes('--add-source-fields') ? ['分享原文（管理员可见）','房源原文（管理员可见）'] : [])
+      ];
       const incorrect = spec.fields.filter(f => {
         const r = remote.find(r => r.name === f.name);
         return r ? r.type !== f.type : !allowed.includes(f.name);
       });
       if (incorrect.length || remote.some(r => !spec.fields.some(f => f.name === r.name)))
-        throw new Error('房源表原有字段不一致，停止添加楼层字段。');
+        throw new Error('房源表原有字段不一致，停止添加新字段。');
       for (const f of fieldsFor(kind).filter(f => allowed.includes(f.name))) {
         if (remote.some(r => r.name === f.name)) continue;
         console.log(`正在增加选填字段：${f.name}`);

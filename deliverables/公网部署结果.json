@@ -3,25 +3,26 @@
   "publicUrl": "https://jingju-beijing.onrender.com",
   "service": "jingju-beijing",
   "serviceId": "srv-dc8ek7i9lscs73817j40",
-  "deploymentId": "dep-dc8eue7lot8c73ail4fg",
-  "deployedCommit": "4bfd144",
+  "deploymentId": "dep-dc8gg4qfngtc738vtbr0",
+  "deployedCommit": "9aef76a",
   "status": "Live",
   "hostingPlan": "Free",
   "computePriceUsdPerMonth": 0,
   "persistentDisk": false,
   "dataBackend": "vika",
   "sqliteUse": "temporary in-memory query index only",
-  "pendingFloorElevatorUpdate": {
-    "status": "ready_to_deploy",
-    "preparedCommit": "727b7de",
+  "floorElevatorUpdate": {
+    "status": "Live",
+    "featureCommit": "727b7de",
     "vikaListingFieldCount": 23,
     "newOptionalFields": ["楼层", "是否有电梯"],
     "extractionCases": 21,
     "apiRegressionCases": 27,
     "cloudRestartPersistence": "PASS",
     "localMobileFormAndListingDisplay": "PASS",
-    "blockedBy": "Desktop tool reports: SDK error: ordinary desktop lock state changed",
-    "note": "Vika columns and source code are ready. The live Render service still uses the deployedCommit above."
+    "publicMobileAndDesktopOptionalInputs": "PASS",
+    "publicExtractionAndPrefill": "PASS",
+    "note": "The floor and elevator fields are live on the existing free Render service. Verification did not submit a production listing."
   },
   "checks": {
     "httpsConfig": 200,
@@ -40,7 +41,9 @@
     "freeRuleExtractionCases": 19,
     "apiRegressionCases": 27,
     "publicMobileExtractionPrefill": "PASS",
-    "externalAiCallsRequired": false
+    "externalAiCallsRequired": false,
+    "publicOptionalFloorAndElevatorInputs": "PASS",
+    "publicFloorAndElevatorExtractionCases": 3
   },
   "limitations": [
     "Render free instances sleep when idle; first access can take 50 seconds or longer.",

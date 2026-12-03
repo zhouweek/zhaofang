@@ -1,3 +1,4 @@
+import {readShare} from './share.js';
 const $ = s => document.querySelector(s);
 const app = $('#app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g,c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -127,25 +128,41 @@ function extractionFields(data = {}) {
 function submitListing() {
   app.innerHTML = `<div class="form-wrap">${head('提交一条直租信息','粘贴你有权提交的原帖文案，提取后核对字段。提交不会直接公开，需经管理员审核。')}${notice()}
     <form id="listing-form" class="form-card"><div class="form-grid">
-    <div class="full">${field('小红书原帖链接 *','url','url','','required placeholder="https://www.xiaohongshu.com/explore/…"')}</div>
+    <div class="full"><label class="field-label" for="url">小红书分享内容或原帖链接 *</label><textarea id="url" name="url" maxlength="10000" required placeholder="直接粘贴小红书整段分享内容，包含标题和 https://xhslink.cn/… 链接"></textarea><p class="field-help">自动识别标题和链接，分享原文仅供管理员核对。</p><p id="share-error" class="error" role="status"></p></div>
+    <div class="full">${field('识别到的原帖链接','source-url','url','','readonly')}<p id="share-title" class="field-help"></p></div>
     ${select('房源身份（仍需人工核验）','type',['房东直租','二房东','中介'])}
     ${field('联系链接（选填，默认原帖）','contact','url','','placeholder="小红书原帖或个人主页"')}
-    <div class="full"><label class="field-label" for="copy">租房完整文案</label><textarea id="copy" name="copy" maxlength="10000" placeholder="海淀区，小区：…&#10;地铁：13号线 上地&#10;一室一厅，42平米，月租4200元，押一付三，可养宠…"></textarea><p class="field-help">请先删除手机号、微信号和其他私人信息。原文仅用于解析，不作为独立字段保存。</p></div></div>
+    <div class="full"><label class="field-label" for="copy">租房完整文案（选填）</label><textarea id="copy" name="copy" maxlength="10000" placeholder="可手工粘贴完整笔记正文，补充分享中省略的信息。&#10;海淀区，小区：…&#10;一室一厅，月租4200元，押一付三…"></textarea><p class="field-help">分享原文和补充正文会保存为管理员可见字段。请先删除手机号、微信号等私人信息。不会自动抓取笔记正文。</p></div></div>
     <div class="form-actions"><button type="button" id="parse-button" class="button">提取并预填字段</button><span class="field-help">${esc(config.ai)} · 提取结果需核对</span></div>
     <h2 class="section-label">核对房源字段</h2><div id="extraction">${extractionFields()}</div>
-    ${consent('我有权提交此信息，已移除手机号与微信号，同意管理员审核并展示非隐私房源字段。')}
+    <p class="field-help">只提供分享标题也可提交待审核。未写明的区域、租金等可留空，由管理员补齐核实后发布。</p>
+    ${consent('我有权提交此信息，已移除手机号与微信号，同意保存分享原文和补充正文供管理员核对，并展示审核后的非隐私房源字段。')}
     <div class="form-actions"><button type="submit" class="button dark">提交审核</button><a class="button ghost" href="#board">返回看板</a></div><p class="error" role="alert"></p></form></div>`;
+  function detectShare() {
+    try {
+      const source = readShare($('#url').value);
+      $('#source-url').value = source.url;
+      $('#share-title').textContent = source.title ? `识别标题：${source.title}` : '已识别链接，可补充完整文案。';
+      $('#share-error').textContent = '';
+      return source;
+    } catch(e) {
+      $('#source-url').value = '';$('#share-title').textContent = '';
+      $('#share-error').textContent = $('#url').value.trim() ? e.message : '';
+      return null;
+    }
+  }
+  $('#url').addEventListener('input',detectShare);
   $('#parse-button').addEventListener('click',async e => {
     const button = e.currentTarget; button.disabled = true; button.textContent = '正在提取…';
-    try {const parsed = await api('/api/parse',{method:'POST',body:{copy:$('#copy').value}});$('#extraction').innerHTML = extractionFields(parsed.fields);toast(parsed.mode);}
+    try {detectShare();const parsed = await api('/api/parse',{method:'POST',body:{copy:$('#copy').value,shareText:$('#url').value}});$('#extraction').innerHTML = extractionFields(parsed.fields);toast(parsed.mode);}
     catch(e) {$('#listing-form .error').textContent = e.message;}
     finally {button.disabled = false;button.textContent = '提取并预填字段';}
   });
   submitForm($('#listing-form'),async f => {
     const values = Object.fromEntries([...$('#extraction').querySelectorAll('[name]')].map(el => [el.name,el.value]));
     for (const k of ['月租','面积']) values[k] = values[k] ? Number(values[k]):'';
-    if (!values.区域 || !values.小区 || !values.户型 || !values.月租) throw new Error('请先提取或手动补齐区域、小区、户型和月租。');
-    const result = await api('/api/listings',{method:'POST',body:{url:f.get('url'),contact:f.get('contact'),type:f.get('type'),
+    const source = detectShare();if (!source) throw new Error('请粘贴包含有效小红书链接的分享内容。');
+    const result = await api('/api/listings',{method:'POST',body:{url:source.url,shareText:f.get('url'),copy:f.get('copy'),contact:f.get('contact'),type:f.get('type'),
       manual:true,fields:values,consent:f.get('consent') === 'on'}});
     success(result,'房源已提交，等待审核');
   });
@@ -251,6 +268,7 @@ function renderAdminTab() {
     const list = [...adminData.listings].sort((a,b) => Number(b.房源状态 === '待审核')-Number(a.房源状态 === '待审核'));
     target.innerHTML = list.map(l => `<article class="admin-card"><div class="admin-status"><span class="badge">${esc(l.房源状态)}</span><span class="badge muted">${esc(l.房源类型)}</span>${l._demo ? '<span class="badge pin">示例</span>':''}</div>
       <h3 class="space">${esc(l.小区 || '小区待补充')} · ¥${esc(l['月租（数字）'] || '—')}</h3><p>${esc(l.区域)} · ${esc(l.户型)} · ${esc(l.地铁)}<br>房源ID：${esc(l.房源ID)}<br>备注：${esc(l.内部备注)}</p>
+      ${l['分享原文（管理员可见）'] || l['房源原文（管理员可见）'] ? `<details class="space"><summary>查看原始分享和房源文案</summary><p>分享原文：</p><pre>${esc(l['分享原文（管理员可见）'] || '未提供')}</pre><p>完整房源文案：</p><pre>${esc(l['房源原文（管理员可见）'] || '未提供；分享标题不代表完整正文')}</pre></details>` : ''}
       ${l.来源链接 ? `<a href="${esc(l.来源链接)}" target="_blank" rel="noopener noreferrer">核对原帖 ↗</a>`:''}<div class="actions"><button class="button small" data-edit="${esc(l.房源ID)}">核对 / 修改字段</button>
       <button class="button dark small" data-status="未出租" data-id="${esc(l.房源ID)}">审核通过</button><button class="button small" data-status="已出租" data-id="${esc(l.房源ID)}">标记已租</button>
       <button class="button small danger" data-status="虚假下架" data-id="${esc(l.房源ID)}">下架</button></div></article>`).join('') || '<div class="empty">还没有房源。请先提交真实房源。</div>';

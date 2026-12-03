@@ -66,10 +66,12 @@ async function call(path,method='GET',data,token,owner,status=200) {
   assert.equal(res.status,status,JSON.stringify(value)); return value;
 }
 const admin = 'cloud-test-admin-token-long';
+const shareText = '隔离验收社区单间转租 https://xhslink.cn/o/cloudAcceptance 把这段复制下来，打开【小红书】就能看到精彩笔记。';
+const originalCopy = '海淀区，隔离验收社区，月租4200元，步梯5楼，可养宠。';
 try {
   await start();
   const listing = await call('/api/listings','POST',{
-    consent:true,url:'https://www.xiaohongshu.com/explore/cloudAcceptance',
+    consent:true,url:'https://xhslink.cn/o/cloudAcceptance',shareText,copy:originalCopy,
     manual:true,type:'房东直租',fields:{区域:'海淀',小区:'隔离验收数据',户型:'一室一厅',月租:4200,是否可养宠:'可',楼层:'5层/共6层',是否有电梯:'无'}
   },null,null,201);
   const owner = listing.manageUrl.split('/').at(-1);
@@ -77,6 +79,8 @@ try {
   let dash = await call('/api/admin/dashboard','GET',null,admin);
   assert.equal(dash.listings[0].楼层,'5层/共6层');
   assert.equal(dash.listings[0].是否有电梯,'无');
+  assert.equal(dash.listings[0]['分享原文（管理员可见）'],shareText);
+  assert.equal(dash.listings[0]['房源原文（管理员可见）'],originalCopy);
   await call(`/api/admin/listings/${listing.id}`,'PATCH',{status:'未出租',version:dash.listings[0]._version,fields:{楼层:'12层',是否有电梯:'有'}},admin);
   const demand = await call('/api/demands','POST',{
     consent:true,regions:['海淀'],budget:4500,layout:'一室一厅',pets:'需要养宠',
@@ -98,6 +102,13 @@ try {
   assert.equal((await call('/api/listings')).listings.length,1);
   assert.equal(dash.listings[0].楼层,'12层');
   assert.equal(dash.listings[0].是否有电梯,'有');
+  assert.equal(dash.listings[0]['分享原文（管理员可见）'],shareText);
+  assert.equal(dash.listings[0]['房源原文（管理员可见）'],originalCopy);
+  const visible = (await call('/api/listings')).listings[0];
+  assert.equal(visible.来源链接,'https://xhslink.cn/o/cloudAcceptance');
+  assert.equal(visible['分享原文（管理员可见）'],undefined);
+  assert.equal(visible['房源原文（管理员可见）'],undefined);
+  console.log('PASS share text and full copy survive restart and remain private');
   console.log('PASS optional floor/elevator submission, admin editing and cloud restart persistence');
   console.log('PASS restart: Vika records, owner credentials, membership, notifications and matching survive');
   const remote = JSON.parse(readFileSync(fixture,'utf8'));

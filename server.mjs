@@ -5,7 +5,7 @@ import {mkdirSync, readFileSync, existsSync, statSync} from 'node:fs';
 import {resolve, join, extname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {schema, publicFields, regions, statuses, types, elevatorStatuses} from './lib/schema.mjs';
-import {InputError, clean, sourceLink, canonical, extract, date, number, choice, matches, normalizeExtraction} from './lib/domain.mjs';
+import {InputError, clean, sourceLink, canonical, extract, date, number, choice, matches, normalizeExtraction, parseShare, originalText} from './lib/domain.mjs';
 import * as vika from './lib/vika.mjs';
 import {cloudStore} from './lib/cloud-store.mjs';
 
@@ -144,15 +144,22 @@ function updateStatus(r, status, actor = '管理员') {
   return result;
 }
 async function listingInput(b) {
-  const url = sourceLink(b.url);
+  const source = parseShare(b.shareText || b.url);
+  const url = source.url;
+  if (b.shareText && b.url && canonical(parseShare(b.url).url) !== canonical(url))
+    throw new InputError('分享内容和来源链接不一致，请重新核对。');
+  const copy = originalText(b.copy,'房源原文');
   if (db.prepare('SELECT id FROM records WHERE canonical=?').get(canonical(url)))
     throw new InputError('此来源链接已录入，无需重复提交。',409);
-  const parsed = b.manual ? {fields:normalizeExtraction(b.fields), mode:'手动填写'} : await extract(b.copy);
+  const content = copy || source.title;
+  const parsed = b.manual ? {fields:normalizeExtraction(b.fields), mode:'手动填写'}
+    : content ? await extract(content) : {fields:normalizeExtraction({}),mode:'仅录入来源链接 · 待补齐信息'};
   const f = {...defaults('listings'),...parsed.fields};
   delete f.月租;
   Object.assign(f, {'房源ID':id('BJ'),'来源链接':url,'房源状态':'待审核',
     '房源类型':choice(b.type,types,'房东直租'),'月租（数字）':parsed.fields.月租,
     '提交人联系方式（管理员可见）':sourceLink(b.contact || url),
+    '分享原文（管理员可见）':source.rawText,'房源原文（管理员可见）':copy,
     '内部备注':`${parsed.mode}；房源身份与字段需人工复核。`,'录入时间':now(),'更新时间':now()});
   const token = secret();
   tx(() => {
@@ -209,7 +216,10 @@ async function vikaPull() {
       if (blankVikaRow(remote)) {skippedBlank++;continue;}
       try {
         const f = vika.fromVika('listings',remote.fields);
-        const source = sourceLink(f.来源链接);
+        const shared = parseShare(f['分享原文（管理员可见）'] || f.来源链接);
+        const source = shared.url;
+        if (f.来源链接 && canonical(sourceLink(f.来源链接)) !== canonical(source))
+          throw new InputError('维格表的分享原文与来源链接不一致。');
         const local = parse(db.prepare('SELECT * FROM records WHERE canonical=?').get(canonical(source)));
         if (local) {
           if (local.remote_id && local.remote_id !== remote.recordId) throw new InputError('远端重复来源链接。',409);
@@ -222,7 +232,8 @@ async function vikaPull() {
           continue;
         }
         if (f.房源状态 && f.房源状态 !== '待审核') throw new InputError('首次导入只能为待审核，禁止绕过本地审核。');
-        const result = f.内部备注 ? await extract(f.内部备注) : {fields:normalizeExtraction({...f,月租:f['月租（数字）']}),mode:'结构化字段'};
+        const copy = originalText(f['房源原文（管理员可见）'] || f.内部备注,'房源原文');
+        const result = copy ? await extract(copy) : shared.title ? await extract(shared.title) : {fields:normalizeExtraction({...f,月租:f['月租（数字）']}),mode:'结构化字段'};
         const fields = {...defaults('listings'),...result.fields}; delete fields.月租;
         Object.assign(fields,{
           '房源ID':id('BJ'),'来源链接':source,'房源状态':'待审核',
@@ -231,6 +242,7 @@ async function vikaPull() {
           '是否有电梯':choice(f.是否有电梯 || result.fields.是否有电梯,elevatorStatuses,''),
           '月租（数字）':result.fields.月租,
           '提交人联系方式（管理员可见）':sourceLink(f['提交人联系方式（管理员可见）'] || source),
+          '分享原文（管理员可见）':shared.rawText,'房源原文（管理员可见）':copy,
           '内部备注':`${result.mode}；维格表导入，需人工复核。`,'录入时间':now(),'更新时间':now()
         });
         tx(() => { save('listings',fields,{canonical:canonical(source),remoteId:remote.recordId}); event('review',`维格表新房源待审核｜${fields.房源ID}`); });
@@ -330,7 +342,7 @@ function limit(req) {
 }
 async function body(req) {
   let size = 0, chunks = [];
-  for await (const chunk of req) { size += chunk.length; if (size > 50000) throw new InputError('提交内容过长。',413); chunks.push(chunk); }
+  for await (const chunk of req) { size += chunk.length; if (size > 100000) throw new InputError('提交内容过长。',413); chunks.push(chunk); }
   try {
     const value = JSON.parse(Buffer.concat(chunks).toString() || '{}');
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error();
@@ -363,7 +375,13 @@ async function api(req,res,url) {
   if (path === '/api/config' && method === 'GET') return json(res,{demo,regions,ai:process.env.AI_API_KEY ? 'AI解析':'免费规则提取',
     demoAdmin:demo ? 'demo-admin-local-only' : null,base});
   if (path === '/api/listings' && method === 'GET') return json(res,{listings:publicListings(url.searchParams)});
-  if (path === '/api/parse' && method === 'POST') { const b = await body(req); return json(res,await extract(b.copy)); }
+  if (path === '/api/parse' && method === 'POST') {
+    const b = await body(req);
+    const source = b.shareText ? parseShare(b.shareText) : null;
+    const content = originalText(b.copy,'房源原文') || source?.title;
+    const parsed = !content && source ? {fields:normalizeExtraction({}),mode:'仅识别到链接 · 可手工补齐信息'} : await extract(content);
+    return json(res,{...parsed,...(source ? {source:{url:source.url,title:source.title}} : {})});
+  }
   if (path === '/api/listings' && method === 'POST') {
     const b = await body(req); if (b.consent !== true) throw new InputError('请确认有权提交文案，并同意信息审核规则。');
     const result = await listingInput(b); return json(res,result,201);
