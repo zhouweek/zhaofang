@@ -11,6 +11,18 @@
   "persistentDisk": false,
   "dataBackend": "vika",
   "sqliteUse": "temporary in-memory query index only",
+  "pendingFloorElevatorUpdate": {
+    "status": "ready_to_deploy",
+    "preparedCommit": "727b7de",
+    "vikaListingFieldCount": 23,
+    "newOptionalFields": ["楼层", "是否有电梯"],
+    "extractionCases": 21,
+    "apiRegressionCases": 27,
+    "cloudRestartPersistence": "PASS",
+    "localMobileFormAndListingDisplay": "PASS",
+    "blockedBy": "Desktop tool reports: SDK error: ordinary desktop lock state changed",
+    "note": "Vika columns and source code are ready. The live Render service still uses the deployedCommit above."
+  },
   "checks": {
     "httpsConfig": 200,
     "adminDashboard": 200,
