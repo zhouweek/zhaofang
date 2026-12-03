@@ -22,7 +22,8 @@ async function request(path,method = 'GET',body) {
       .split(process.env.VIKA_TOKEN).join('[redacted]');
     mkdirSync(`${root}data`,{recursive:true,mode:0o700});
     writeFileSync(`${root}data/vika-api-error.json`,diagnostic,{mode:0o600});
-    throw new Error(`维格云API失败（${j.code || response.status}）${method} ${path}：${String(j.message || '详见私有诊断记录')}`);
+    const message = String(j.message || '详见私有诊断记录').split(process.env.VIKA_TOKEN).join('[redacted]');
+    throw new Error(`维格云API失败（${j.code || response.status}）${method} ${path}：${message}`);
   }
   return j.data;
 }

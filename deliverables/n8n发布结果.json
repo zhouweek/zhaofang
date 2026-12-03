@@ -26,5 +26,11 @@
       "versionId": "3fa33777-61c8-4d28-a145-7523dd1b7e97"
     }
   ],
-  "restartRequired": true
+  "restartRequired": false,
+  "runtimeActivatedIds": [
+    "04b2ba756316c2ee",
+    "be09a1361d2c5e43",
+    "8bf49f4eca3be70d",
+    "46677e7e7971eae2"
+  ]
 }
