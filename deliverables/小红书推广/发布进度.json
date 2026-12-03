@@ -1,0 +1,23 @@
+{
+  "status": "Materials prepared; not uploaded or published",
+  "creatorAccountObserved": "zhoupp",
+  "title": "北京租房｜我做了个免费直租看板",
+  "titleUtf16Length": 15,
+  "bodyUtf16Length": 466,
+  "promotionImageCount": 4,
+  "imageResolution": [
+    1080,
+    1440
+  ],
+  "screenshotsSource": "Actual public production pages",
+  "observedPublicListingCount": 1,
+  "privateCredentialsIncluded": false,
+  "groupsJoined": 0,
+  "groupMessagesSent": 0,
+  "pendingUserDetails": [
+    "Confirm intended publishing account",
+    "Provide actual WeChat group entry method",
+    "Select Xiaohongshu group or provide its entry"
+  ],
+  "uploadBlocker": "Native file-picker focus switches to a Chrome Find window; no files were uploaded."
+}

@@ -1,0 +1,27 @@
+{
+  "capturedAt": "2026-12-03T07:55:32.979Z",
+  "base": "https://jingju-beijing.onrender.com",
+  "source": "Actual public production pages",
+  "privatePagesCaptured": false,
+  "businessWriteAttempts": 0,
+  "pageErrors": [],
+  "images": [
+    {
+      "page": "https://jingju-beijing.onrender.com/#home",
+      "path": "/Users/bytedance/work/project/zhaofang/deliverables/小红书推广/原始截图/01-首页.png"
+    },
+    {
+      "page": "https://jingju-beijing.onrender.com/#board",
+      "path": "/Users/bytedance/work/project/zhaofang/deliverables/小红书推广/原始截图/02-租客筛选.png"
+    },
+    {
+      "page": "https://jingju-beijing.onrender.com/#submit",
+      "path": "/Users/bytedance/work/project/zhaofang/deliverables/小红书推广/原始截图/03-房东提交.png"
+    },
+    {
+      "page": "https://jingju-beijing.onrender.com/#my-listings",
+      "path": "/Users/bytedance/work/project/zhaofang/deliverables/小红书推广/原始截图/04-我的房源.png"
+    }
+  ],
+  "publicListingCount": 1
+}
