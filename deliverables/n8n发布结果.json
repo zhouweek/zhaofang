@@ -1,0 +1,30 @@
+{
+  "publishedAt": "2026-12-03T03:25:15.686Z",
+  "workflows": [
+    {
+      "id": "04b2ba756316c2ee",
+      "name": "北京租房 01｜维格三表提交 → 解析去重入库 → 审核提醒",
+      "active": true,
+      "versionId": "d938592f-226e-4063-b464-e55828e3998e"
+    },
+    {
+      "id": "be09a1361d2c5e43",
+      "name": "北京租房 02｜审核通过 / 已租下架 → 群通知",
+      "active": true,
+      "versionId": "092f7e63-cf8d-455c-93a5-5ec6edf775c3"
+    },
+    {
+      "id": "8bf49f4eca3be70d",
+      "name": "北京租房 03｜新房源与需求 → 匹配 → 管理员通知",
+      "active": true,
+      "versionId": "fa019bb2-88f2-466f-bc78-62a719200f38"
+    },
+    {
+      "id": "46677e7e7971eae2",
+      "name": "北京租房 04｜举报提交 → 管理员复核通知",
+      "active": true,
+      "versionId": "3fa33777-61c8-4d28-a145-7523dd1b7e97"
+    }
+  ],
+  "restartRequired": true
+}

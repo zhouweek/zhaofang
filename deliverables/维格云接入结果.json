@@ -1,0 +1,34 @@
+{
+  "space": {
+    "name": "北京直租信息看板",
+    "id": "spcRfo0ijpPFZ"
+  },
+  "tables": [
+    {
+      "name": "房源表",
+      "id": "dstia5pgDQLpHbcMuk",
+      "fields": 21,
+      "url": "https://vika.cn/workbench/dstia5pgDQLpHbcMuk"
+    },
+    {
+      "name": "求租需求表",
+      "id": "dstxl7cvqFBijcAdGV",
+      "fields": 11,
+      "url": "https://vika.cn/workbench/dstxl7cvqFBijcAdGV"
+    },
+    {
+      "name": "失效举报反馈表",
+      "id": "dsteoviRrBKmHq0tBS",
+      "fields": 7,
+      "url": "https://vika.cn/workbench/dsteoviRrBKmHq0tBS"
+    },
+    {
+      "name": "会员&付费台账表",
+      "id": "dstzKKtS5yHis6vhb7",
+      "fields": 7,
+      "url": "https://vika.cn/workbench/dstzKKtS5yHis6vhb7"
+    }
+  ],
+  "verifiedAt": "2026-12-03T03:20:25.097Z",
+  "note": "业务表与字段已核验；Vika收集表与分享权限仍需通过官方UI创建与核对。"
+}

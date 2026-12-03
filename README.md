@@ -1,0 +1,77 @@
+# 京居 · 北京租房信息看板
+
+已实现：公开直租筛选、房源提交与结构化预填、管理员审核、租客需求、匹配、举报复核、专属状态管理、消息队列、会员台账、UGC赠送、付费置顶到期排序、维格表镜像及 n8n 工作流。无小红书爬虫，无手机号/微信号字段。
+
+## 本地运行
+
+需要 Node.js 22.13+（使用内置 `node:sqlite`，Node 22会提示实验性API）。无需安装 npm 依赖。
+
+```sh
+npm run demo
+```
+
+访问 http://localhost:3210 。演示模式有6条明确标注的虚构房源，没有原帖，不能联系、举报或购买置顶。演示管理员密钥为 `demo-admin-local-only`，只允许绑定本机。演示与正式数据库分离。
+
+正式运行：
+
+```sh
+cp .env.example .env
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+# 将输出填入 ADMIN_TOKEN；再独立生成一次填入 AUTOMATION_TOKEN。
+# 按需填写 AI、Vika、企业微信群 Webhook。
+npm start
+```
+
+也可以执行 `npm run setup`，自动在私有 `.env` 中生成独立管理员、自动化和n8n加密密钥，保留已有非空配置；脚本不回显密钥。
+
+Docker Hub不能访问时，可运行同一版本官方npm包：
+
+```sh
+npm install --prefix data/n8n-runtime --no-audit --no-fund n8n@2.0.0
+npm run n8n
+```
+
+n8n界面为 http://localhost:5678 ，只监听本机。其业务配置保存在 `data/n8n`，运行包保存在 `data/n8n-runtime`。本机直接启动时，工作流HTTP节点的地址应改为 `http://127.0.0.1:3210`。
+
+`npm run n8n:import` 可直接导入四个工作流并绑定私有自动化凭据；默认停用，重复运行不覆盖已导入修改。`npm run vika:provision` 在私有 `.env` 配置真实Vika Token后，自动定位“北京直租信息看板”空间、创建/复用四表并核验字段。当前实际部署状态见 `deliverables/部署进度.md`。
+
+正式库为空，不会把示例当种子数据。真实30条种子需人工授权采集、提交和审核。
+
+数据库默认存储于项目中被Git忽略的 `data/{demo|production}`，可用 `DATA_DIR` 覆盖。这个目录用于保存实际业务数据，不是静态资源。不要将库放到公开静态目录。备份时使用 SQLite 在线备份，或停止服务后同时保存数据库及可能存在的 WAL 文件。
+
+## 目录
+
+- `server.mjs`：持久化、鉴权、表单、审核、匹配、权益、消息队列与集成接口。
+- `lib/schema.mjs`：四表固定字段（与原方案一致）。
+- `lib/domain.mjs`：输入校验、解析提示词、规则后备、匹配规则。
+- `lib/vika.mjs`：官方 Vika Fusion API 适配器。
+- `public/`：移动端适配界面，无第三方前端依赖。
+- `deliverables/搭建与运营手册.md`：从配置到冷启动的操作手册。
+- `deliverables/vika-schema.json`：四表字段和三表单配置参考，不是Vika一键导入格式。
+- `deliverables/n8n/`：四个可导入的工作流，默认停用。
+
+重新生成配置：`npm run generate`。
+
+## Docker
+
+在 `.env` 另加独立的 `N8N_ENCRYPTION_KEY`。运行 `docker compose up -d --build`，本机看板端口3210，n8n端口5678。创建n8n管理员账户，导入4个JSON工作流，配置Header Auth凭据后启用。Docker中的工作流URL默认 `http://app:3210`。
+
+Docker配置目前供本机联调。对公网服务需配置域名、TLS反向代理、`PUBLIC_BASE_URL`，再开启访问；不可把本机演示模式公开。n8n管理界面只向本机暴露，远程管理用SSH隧道。生产镜像版本需按部署环境验证后固定；此处未实际运行Docker。
+
+## 当前外部接入边界
+
+本地链路可独立运行。未配置实际Vika、AI、n8n、企业微信账号时，不会假装同步或通知已完成。
+
+Vika是运营镜像、管理员状态入口和三张表单入口；SQLite是服务端权限、去重、持久化消息队列和权益关联的主存储。轮询读取房源表新记录/状态、需求表与举报表新记录，写回四表。远端字段更正、需求状态与举报处理状态暂不双向回读，请在应用管理界面操作。维格表提交者没有自动生成的专属管理链接；需要专属链接时使用应用表单。
+
+只有官方企业微信群机器人Webhook可以自动通知。公开房源群用 `WECOM_WEBHOOK_URL`，内部管理员群用独立的 `WECOM_ADMIN_WEBHOOK_URL`，避免向公开群发送内部提醒。个人微信群提供复制文案、关键词链接和手工发送确认，未实现个人微信机器人、自动踢人、关键词监听。通知投递采用可重试队列；外部Webhook超时可能重复送达，需按消息内容核对。
+
+会员优先对接当前由管理员执行，会员需求页每分钟刷新匹配结果。未接入微信个人自动上新提醒。线上支付、房源真假自动鉴定、合同交付和导流分成未实现；台账依据管理员确认的线下收款或赠送开通。
+
+## 验证
+
+```sh
+npm run check
+```
+
+交付验证结果见 `deliverables/验收记录.md`。外部平台同步、真实AI调用、企业微信发送与Docker运行需要实际凭据/部署环境验证。

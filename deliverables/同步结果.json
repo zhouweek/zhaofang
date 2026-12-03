@@ -1,0 +1,26 @@
+{
+  "syncedAt": "2026-12-03T03:22:08.923Z",
+  "result": {
+    "imported": 0,
+    "updated": 0,
+    "skippedBlank": 9,
+    "errors": [],
+    "push": {
+      "synced": 0,
+      "errors": [],
+      "pending": 0
+    }
+  },
+  "localCounts": {
+    "listings": 0,
+    "demands": 0,
+    "reports": 0,
+    "rights": 0
+  },
+  "vikaConfigured": {
+    "listings": true,
+    "demands": true,
+    "reports": true,
+    "rights": true
+  }
+}

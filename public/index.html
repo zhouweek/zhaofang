@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#164f40">
+  <meta name="description" content="北京租房信息看板。人工审核直租房源，筛选预算、区域与地铁，原平台联系。">
+  <title>京居 · 北京直租看板</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="#board" aria-label="京居首页"><span class="brand-mark">京</span><span>京居<span class="brand-sub">北京直租信息看板</span></span></a>
+    <nav aria-label="主导航">
+      <a href="#board" data-nav="board">找房看板</a>
+      <a href="#demand" data-nav="demand">登记求租</a>
+      <a href="#services" data-nav="services">会员与服务</a>
+    </nav>
+    <a class="button dark small" href="#submit"><span>＋</span> 发布房源</a>
+  </header>
+  <main id="app"><div class="loading">正在加载看板…</div></main>
+  <footer>
+    <a class="brand footer-brand" href="#board">京居 <span>找到下一站生活</span></a>
+    <p>本工具提供租房信息整理与人工匹配服务，不提供房产中介资质或真实性担保。信息可能变化，请通过原平台私信、现场看房并核验合同。置顶为付费展示，不代表核验等级。</p>
+    <div class="footer-links"><a href="#rules">群规则与信息说明</a><a href="#report">举报失效房源</a><a href="#admin">管理入口</a></div>
+  </footer>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="detail-dialog"><button class="dialog-close" aria-label="关闭">×</button><div id="detail-content"></div></dialog>
+</body>
+</html>

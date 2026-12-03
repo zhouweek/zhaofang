@@ -1,0 +1,100 @@
+{
+  "name": "北京租房 04｜举报提交 → 管理员复核通知",
+  "versionId": "e3d121b7-5a9a-4c9e-a4ee-47010a4ddd27",
+  "nodes": [
+    {
+      "id": "schedule",
+      "name": "每分钟检查",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "manual-check",
+      "name": "手动验收 / 子流程入口",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "执行租房工作流",
+      "name": "执行租房工作流",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://app:3210/api/integrations/dispatch",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"type\":\"report\"}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "retryOnFail": false,
+      "onError": "stopWorkflow"
+    }
+  ],
+  "connections": {
+    "每分钟检查": {
+      "main": [
+        [
+          {
+            "node": "执行租房工作流",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "手动验收 / 子流程入口": {
+      "main": [
+        [
+          {
+            "node": "执行租房工作流",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Shanghai",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

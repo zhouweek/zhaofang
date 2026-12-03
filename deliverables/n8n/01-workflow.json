@@ -1,0 +1,135 @@
+{
+  "name": "北京租房 01｜维格三表提交 → 解析去重入库 → 审核提醒",
+  "versionId": "b64f7dbe-b560-4c90-9b68-597d70cf9014",
+  "nodes": [
+    {
+      "id": "schedule",
+      "name": "每分钟检查",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "manual-check",
+      "name": "手动验收 / 子流程入口",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "执行租房工作流",
+      "name": "执行租房工作流",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://app:3210/api/integrations/vika/pull",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "retryOnFail": false,
+      "onError": "stopWorkflow"
+    },
+    {
+      "id": "通知管理员",
+      "name": "通知管理员",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://app:3210/api/integrations/dispatch",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"type\":\"review\"}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "retryOnFail": false,
+      "onError": "stopWorkflow"
+    }
+  ],
+  "connections": {
+    "每分钟检查": {
+      "main": [
+        [
+          {
+            "node": "执行租房工作流",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "手动验收 / 子流程入口": {
+      "main": [
+        [
+          {
+            "node": "执行租房工作流",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "执行租房工作流": {
+      "main": [
+        [
+          {
+            "node": "通知管理员",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Shanghai",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

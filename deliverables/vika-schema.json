@@ -1,0 +1,324 @@
+{
+  "tables": {
+    "listings": {
+      "name": "房源表",
+      "id": "房源ID",
+      "fields": [
+        {
+          "name": "房源ID",
+          "type": "SingleText"
+        },
+        {
+          "name": "来源链接",
+          "type": "URL"
+        },
+        {
+          "name": "房源状态",
+          "type": "SingleSelect",
+          "options": [
+            "待审核",
+            "未出租",
+            "洽谈中",
+            "已出租",
+            "虚假下架"
+          ]
+        },
+        {
+          "name": "房源类型",
+          "type": "SingleSelect",
+          "options": [
+            "房东直租",
+            "二房东",
+            "中介"
+          ]
+        },
+        {
+          "name": "区域",
+          "type": "SingleSelect",
+          "options": [
+            "海淀",
+            "朝阳",
+            "昌平",
+            "通州",
+            "丰台"
+          ]
+        },
+        {
+          "name": "小区",
+          "type": "SingleText"
+        },
+        {
+          "name": "地铁",
+          "type": "SingleText"
+        },
+        {
+          "name": "户型",
+          "type": "SingleText"
+        },
+        {
+          "name": "面积",
+          "type": "Number"
+        },
+        {
+          "name": "月租（数字）",
+          "type": "Number"
+        },
+        {
+          "name": "付款方式",
+          "type": "SingleText"
+        },
+        {
+          "name": "朝向",
+          "type": "SingleText"
+        },
+        {
+          "name": "配套",
+          "type": "Text"
+        },
+        {
+          "name": "是否可养宠",
+          "type": "SingleSelect",
+          "options": [
+            "可",
+            "不可",
+            "未知"
+          ]
+        },
+        {
+          "name": "最早入住时间",
+          "type": "DateTime"
+        },
+        {
+          "name": "置顶有效期",
+          "type": "DateTime"
+        },
+        {
+          "name": "是否优选置顶",
+          "type": "Checkbox"
+        },
+        {
+          "name": "提交人联系方式（管理员可见）",
+          "type": "URL"
+        },
+        {
+          "name": "内部备注",
+          "type": "Text"
+        },
+        {
+          "name": "录入时间",
+          "type": "DateTime"
+        },
+        {
+          "name": "更新时间",
+          "type": "DateTime"
+        }
+      ]
+    },
+    "demands": {
+      "name": "求租需求表",
+      "id": "需求ID",
+      "fields": [
+        {
+          "name": "需求ID",
+          "type": "SingleText"
+        },
+        {
+          "name": "需求状态",
+          "type": "SingleSelect",
+          "options": [
+            "待匹配",
+            "意向对接",
+            "已找到房子",
+            "失效"
+          ]
+        },
+        {
+          "name": "意向区域（多选）",
+          "type": "MultiSelect",
+          "options": [
+            "海淀",
+            "朝阳",
+            "昌平",
+            "通州",
+            "丰台"
+          ]
+        },
+        {
+          "name": "意向地铁",
+          "type": "SingleText"
+        },
+        {
+          "name": "期望户型",
+          "type": "SingleText"
+        },
+        {
+          "name": "预算上限（数字）",
+          "type": "Number"
+        },
+        {
+          "name": "是否接受合租",
+          "type": "Checkbox"
+        },
+        {
+          "name": "宠物要求",
+          "type": "SingleSelect",
+          "options": [
+            "无宠物",
+            "需要养宠"
+          ]
+        },
+        {
+          "name": "期望入住时间",
+          "type": "DateTime"
+        },
+        {
+          "name": "租客联系方式",
+          "type": "URL"
+        },
+        {
+          "name": "提交时间",
+          "type": "DateTime"
+        }
+      ]
+    },
+    "reports": {
+      "name": "失效举报反馈表",
+      "id": "反馈ID",
+      "fields": [
+        {
+          "name": "反馈ID",
+          "type": "SingleText"
+        },
+        {
+          "name": "关联房源",
+          "type": "SingleText"
+        },
+        {
+          "name": "反馈类型",
+          "type": "SingleSelect",
+          "options": [
+            "已租",
+            "中介伪装",
+            "价格虚假",
+            "其他"
+          ]
+        },
+        {
+          "name": "反馈描述",
+          "type": "Text"
+        },
+        {
+          "name": "反馈人昵称",
+          "type": "SingleText"
+        },
+        {
+          "name": "处理状态",
+          "type": "SingleSelect",
+          "options": [
+            "待复核",
+            "确认下架",
+            "核验正常"
+          ]
+        },
+        {
+          "name": "反馈时间",
+          "type": "DateTime"
+        }
+      ]
+    },
+    "rights": {
+      "name": "会员&付费台账表",
+      "id": "权益ID",
+      "fields": [
+        {
+          "name": "权益ID",
+          "type": "SingleText"
+        },
+        {
+          "name": "用户昵称",
+          "type": "SingleText"
+        },
+        {
+          "name": "权益类型",
+          "type": "SingleSelect",
+          "options": [
+            "租客月会员",
+            "置顶7天",
+            "置顶14天",
+            "文案优化"
+          ]
+        },
+        {
+          "name": "生效时间",
+          "type": "DateTime"
+        },
+        {
+          "name": "到期时间",
+          "type": "DateTime"
+        },
+        {
+          "name": "绑定房源",
+          "type": "SingleText"
+        },
+        {
+          "name": "支付备注",
+          "type": "Text"
+        }
+      ]
+    }
+  },
+  "publicFields": [
+    "房源ID",
+    "来源链接",
+    "房源状态",
+    "房源类型",
+    "区域",
+    "小区",
+    "地铁",
+    "户型",
+    "面积",
+    "月租（数字）",
+    "付款方式",
+    "朝向",
+    "配套",
+    "是否可养宠",
+    "最早入住时间",
+    "置顶有效期",
+    "是否优选置顶",
+    "更新时间"
+  ],
+  "forms": [
+    {
+      "name": "房源提交",
+      "fields": [
+        "来源链接",
+        "房源类型",
+        "内部备注",
+        "提交人联系方式（管理员可见）"
+      ],
+      "note": "内部备注表单标题改为租房完整文案；提交后解析并覆盖为审核备注。不要公开原表。"
+    },
+    {
+      "name": "求租需求",
+      "fields": [
+        "意向区域（多选）",
+        "意向地铁",
+        "期望户型",
+        "预算上限（数字）",
+        "是否接受合租",
+        "宠物要求",
+        "期望入住时间",
+        "租客联系方式"
+      ]
+    },
+    {
+      "name": "房源举报",
+      "fields": [
+        "关联房源",
+        "反馈类型",
+        "反馈描述",
+        "反馈人昵称"
+      ]
+    }
+  ]
+}

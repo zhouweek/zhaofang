@@ -1,0 +1,19 @@
+{
+  "name": "beijing-rental-board",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.mjs",
+    "demo": "DEMO_MODE=true node --env-file-if-exists=.env server.mjs",
+    "setup": "node scripts/setup-local.mjs",
+    "n8n": "node --env-file=.env scripts/start-n8n.mjs",
+    "n8n:import": "node --env-file=.env scripts/import-n8n.mjs",
+    "n8n:publish": "node --env-file=.env scripts/publish-n8n.mjs",
+    "vika:provision": "node --env-file=.env scripts/provision-vika.mjs",
+    "vika:token": "node scripts/save-vika-token.mjs",
+    "check": "node --check server.mjs && node --check public/app.js && node --check lib/domain.mjs && node --check lib/vika.mjs",
+    "generate": "node scripts/generate.mjs"
+  },
+  "engines": { "node": ">=22.13" }
+}
