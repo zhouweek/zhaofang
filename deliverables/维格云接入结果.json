@@ -7,7 +7,7 @@
     {
       "name": "房源表",
       "id": "dstia5pgDQLpHbcMuk",
-      "fields": 21,
+      "fields": 23,
       "url": "https://vika.cn/workbench/dstia5pgDQLpHbcMuk"
     },
     {
@@ -29,6 +29,6 @@
       "url": "https://vika.cn/workbench/dstzKKtS5yHis6vhb7"
     }
   ],
-  "verifiedAt": "2026-12-03T03:20:25.097Z",
+  "verifiedAt": "2026-12-03T04:33:37.255Z",
   "note": "业务表与字段已核验；Vika收集表与分享权限仍需通过官方UI创建与核对。"
 }

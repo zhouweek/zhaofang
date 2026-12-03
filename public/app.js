@@ -57,8 +57,10 @@ function home() {
     <p class="entry-secondary">想让合适的房子找到你？<a href="#demand">登记求租偏好 ↗</a></p>
   </section>`;
 }
+const elevatorLabel = value => ({有:'有电梯',无:'无电梯（步梯）',未知:'待确认'}[value] || '');
+const buildingSummary = l => [l.楼层,elevatorLabel(l.是否有电梯)].filter(Boolean).join(' · ');
 function card(l) {
-  const tags = [l.付款方式,l.朝向 ? `朝${l.朝向}` : '',l.是否可养宠 === '可' ? '可养宠' : '',...(l.配套 || '').split(/[、,，]/).slice(0,2)].filter(Boolean);
+  const tags = [buildingSummary(l),l.付款方式,l.朝向 ? `朝${l.朝向}` : '',l.是否可养宠 === '可' ? '可养宠' : '',...(l.配套 || '').split(/[、,，]/).slice(0,2)].filter(Boolean);
   return `<article class="listing-card"><div class="card-top"><div class="pill-group"><span class="badge">${l._demo ? '示例房源':'直租 · 人工审核'}</span>${l._pinned ? '<span class="badge pin">付费置顶</span>':''}</div><span class="card-region">${esc(l.区域)}区</span></div>
     <h3>${esc(l.小区)}</h3><div class="specs"><span>${esc(l.户型 || '户型待补充')}</span><span>${l.面积 ? `${esc(l.面积)} m²`:'面积待补充'}</span></div>
     <div class="metro">${esc(l.地铁 || '地铁信息待补充')}</div><div class="tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
@@ -66,7 +68,7 @@ function card(l) {
     <div class="card-date">${l._demo ? '界面演示数据' : `更新于 ${esc(fmt(l.更新时间).split(' ')[0])} · 原平台私信`}</div></article>`;
 }
 function detail(l) {
-  const items = [['区域',`${l.区域}区`],['户型',l.户型],['面积',l.面积 ? `${l.面积}㎡` : '待补充'],['付款方式',l.付款方式],['地铁',l.地铁],['朝向',l.朝向],['宠物',l.是否可养宠],['入住',l.最早入住时间 ? fmt(l.最早入住时间).split(' ')[0]:'需向发布者确认']];
+  const items = [['区域',`${l.区域}区`],['户型',l.户型],['楼层',l.楼层 || '未填写'],['电梯',elevatorLabel(l.是否有电梯) || '未填写'],['面积',l.面积 ? `${l.面积}㎡` : '待补充'],['付款方式',l.付款方式],['地铁',l.地铁],['朝向',l.朝向],['宠物',l.是否可养宠],['入住',l.最早入住时间 ? fmt(l.最早入住时间).split(' ')[0]:'需向发布者确认']];
   $('#detail-content').innerHTML = `<span class="badge">${l._demo ? '示例房源':'人工审核 · 未出租'}</span><h2 class="detail-title">${esc(l.小区)}</h2>
     <div class="price">¥${esc(l['月租（数字）'])} <small>/ 月</small></div><dl class="detail-grid">${items.map(([k,v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v || '待补充')}</dd></div>`).join('')}</dl>
     <p class="field-help">配套：${esc(l.配套 || '待补充')}</p><div class="detail-bottom">${l._demo ? '<div class="notice">仅为演示，没有对应原帖或可租房源。</div>' :
@@ -115,6 +117,8 @@ function extractionFields(data = {}) {
   return `<div class="form-grid">${select('区域','区域',['',...config.regions],data.区域)}
     ${field('小区','小区','text',data.小区)}${field('地铁','地铁','text',data.地铁)}
     ${field('户型（如一室一厅 / 主卧）','户型','text',data.户型)}${field('月租（元/月）','月租','number',data.月租,'min="1" max="100000"')}
+    ${field('所在楼层（选填）','楼层','text',data.楼层,'maxlength="50" placeholder="如5层、12层/共18层、地下1层"')}
+    <div><label class="field-label" for="是否有电梯">有无电梯（选填）</label><select id="是否有电梯" name="是否有电梯">${[{value:'',label:'未填写'},{value:'有',label:'有电梯'},{value:'无',label:'无电梯（步梯）'},{value:'未知',label:'待确认'}].map(o => `<option value="${o.value}"${o.value === (data.是否有电梯 || '') ? ' selected':''}>${o.label}</option>`).join('')}</select></div>
     ${field('面积（㎡）','面积','number',data.面积,'min="1" max="2000" step="0.1"')}
     ${field('付款方式','付款方式','text',data.付款方式)}${field('朝向','朝向','text',data.朝向)}
     ${field('配套','配套','text',data.配套)}${select('宠物政策','是否可养宠',['未知','可','不可'],data.是否可养宠)}

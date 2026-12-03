@@ -4,7 +4,7 @@ import {randomBytes, createHash, timingSafeEqual} from 'node:crypto';
 import {mkdirSync, readFileSync, existsSync, statSync} from 'node:fs';
 import {resolve, join, extname} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {schema, publicFields, regions, statuses, types} from './lib/schema.mjs';
+import {schema, publicFields, regions, statuses, types, elevatorStatuses} from './lib/schema.mjs';
 import {InputError, clean, sourceLink, canonical, extract, date, number, choice, matches, normalizeExtraction} from './lib/domain.mjs';
 import * as vika from './lib/vika.mjs';
 import {cloudStore} from './lib/cloud-store.mjs';
@@ -227,6 +227,8 @@ async function vikaPull() {
         Object.assign(fields,{
           '房源ID':id('BJ'),'来源链接':source,'房源状态':'待审核',
           '房源类型':choice(f.房源类型,types,'房东直租'),
+          '楼层':clean(f.楼层 || result.fields.楼层,50),
+          '是否有电梯':choice(f.是否有电梯 || result.fields.是否有电梯,elevatorStatuses,''),
           '月租（数字）':result.fields.月租,
           '提交人联系方式（管理员可见）':sourceLink(f['提交人联系方式（管理员可见）'] || source),
           '内部备注':`${result.mode}；维格表导入，需人工复核。`,'录入时间':now(),'更新时间':now()
@@ -437,6 +439,8 @@ async function api(req,res,url) {
       if (b.fields) {
         const v = b.fields;
         for (const k of ['小区','地铁','户型','付款方式','朝向','配套','内部备注']) if (Object.hasOwn(v,k)) r.fields[k] = clean(v[k],2000);
+        if (Object.hasOwn(v,'楼层')) r.fields.楼层 = clean(v.楼层,50);
+        if (Object.hasOwn(v,'是否有电梯')) r.fields.是否有电梯 = choice(v.是否有电梯,elevatorStatuses,'');
         if (Object.hasOwn(v,'区域')) r.fields.区域 = choice(v.区域,regions);
         if (Object.hasOwn(v,'房源类型')) r.fields.房源类型 = choice(v.房源类型,types);
         if (Object.hasOwn(v,'月租（数字）')) r.fields['月租（数字）'] = number(v['月租（数字）']);

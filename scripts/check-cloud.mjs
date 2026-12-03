@@ -70,12 +70,14 @@ try {
   await start();
   const listing = await call('/api/listings','POST',{
     consent:true,url:'https://www.xiaohongshu.com/explore/cloudAcceptance',
-    manual:true,type:'房东直租',fields:{区域:'海淀',小区:'隔离验收数据',户型:'一室一厅',月租:4200,是否可养宠:'可'}
+    manual:true,type:'房东直租',fields:{区域:'海淀',小区:'隔离验收数据',户型:'一室一厅',月租:4200,是否可养宠:'可',楼层:'5层/共6层',是否有电梯:'无'}
   },null,null,201);
   const owner = listing.manageUrl.split('/').at(-1);
   assert.equal((await call('/api/listings')).listings.length,0);
   let dash = await call('/api/admin/dashboard','GET',null,admin);
-  await call(`/api/admin/listings/${listing.id}`,'PATCH',{status:'未出租',version:dash.listings[0]._version},admin);
+  assert.equal(dash.listings[0].楼层,'5层/共6层');
+  assert.equal(dash.listings[0].是否有电梯,'无');
+  await call(`/api/admin/listings/${listing.id}`,'PATCH',{status:'未出租',version:dash.listings[0]._version,fields:{楼层:'12层',是否有电梯:'有'}},admin);
   const demand = await call('/api/demands','POST',{
     consent:true,regions:['海淀'],budget:4500,layout:'一室一厅',pets:'需要养宠',
     contact:'https://www.xiaohongshu.com/user/profile/cloudTenant'
@@ -94,6 +96,9 @@ try {
   assert.equal(dash.events.filter(e => e.type === 'match').length,1);
   assert.ok(dash.events.find(e => e.id === event.id).sent_at);
   assert.equal((await call('/api/listings')).listings.length,1);
+  assert.equal(dash.listings[0].楼层,'12层');
+  assert.equal(dash.listings[0].是否有电梯,'有');
+  console.log('PASS optional floor/elevator submission, admin editing and cloud restart persistence');
   console.log('PASS restart: Vika records, owner credentials, membership, notifications and matching survive');
   const remote = JSON.parse(readFileSync(fixture,'utf8'));
   remote.dstlistings[0].fields.小区 = '维格云更正';

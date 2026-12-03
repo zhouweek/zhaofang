@@ -7,7 +7,11 @@ if (!process.env.VIKA_TOKEN) {
   console.error('请先在私有.env配置VIKA_TOKEN。浏览器登录不等于已授权API访问。');
   process.exit(1);
 }
-async function request(path,method = 'GET',body) {
+let nextRequest = 0;
+async function request(path,method = 'GET',body,attempt = 0) {
+  const wait = Math.max(0,nextRequest-Date.now());
+  nextRequest = Math.max(nextRequest,Date.now())+750;
+  if (wait) await new Promise(resolve => setTimeout(resolve,wait));
   let response;
   try {
     response = await fetch(apiBase+path,{method,headers:{
@@ -17,6 +21,10 @@ async function request(path,method = 'GET',body) {
     throw new Error(`维格云请求超时或连接中断：${method} ${path}。下次执行会先检查已有表，避免重复创建。`);
   }
   const j = await response.json();
+  if ((response.status === 429 || j.code === 429) && attempt < 2) {
+    await new Promise(resolve => setTimeout(resolve,1500));
+    return request(path,method,body,attempt+1);
+  }
   if (!response.ok || !j.success) {
     const diagnostic = JSON.stringify({path,method,httpStatus:response.status,response:j},null,2)
       .split(process.env.VIKA_TOKEN).join('[redacted]');
@@ -74,8 +82,24 @@ try {
       saveEnv(key,tableId);
       nodes.push({id:tableId,name:spec.name,type:'Datasheet'});
     }
-    const remote = (await request(`/datasheets/${tableId}/fields`)).fields;
+    let remote = (await request(`/datasheets/${tableId}/fields`)).fields;
     if (!Array.isArray(remote)) throw new Error(`${spec.name}字段读取失败。`);
+    if (kind === 'listings' && process.argv.includes('--add-floor-fields')) {
+      const allowed = ['楼层','是否有电梯'];
+      const incorrect = spec.fields.filter(f => {
+        const r = remote.find(r => r.name === f.name);
+        return r ? r.type !== f.type : !allowed.includes(f.name);
+      });
+      if (incorrect.length || remote.some(r => !spec.fields.some(f => f.name === r.name)))
+        throw new Error('房源表原有字段不一致，停止添加楼层字段。');
+      for (const f of fieldsFor(kind).filter(f => allowed.includes(f.name))) {
+        if (remote.some(r => r.name === f.name)) continue;
+        console.log(`正在增加选填字段：${f.name}`);
+        await request(`/spaces/${space.id}/datasheets/${tableId}/fields`,'POST',f);
+        remote = (await request(`/datasheets/${tableId}/fields`)).fields;
+        if (!remote.some(r => r.name === f.name && r.type === f.type)) throw new Error('新字段创建未确认。');
+      }
+    }
     const mismatches = spec.fields.filter(f => !remote.some(r => r.name === f.name && r.type === f.type));
     const extras = remote.filter(r => !spec.fields.some(f => f.name === r.name));
     if (mismatches.length || extras.length) {
