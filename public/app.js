@@ -20,8 +20,8 @@ async function api(path,opts = {}) {
   return data;
 }
 function toast(message) { clearTimeout(toastTimer); $('#toast').textContent = message; $('#toast').classList.add('show'); toastTimer = setTimeout(() => $('#toast').classList.remove('show'),4000); }
-async function copy(value) {
-  try { await navigator.clipboard.writeText(value); toast('已复制'); }
+async function copy(value,message = '已复制') {
+  try { await navigator.clipboard.writeText(value); toast(message); }
   catch { toast('当前浏览器无法自动复制，请长按或选中文本复制。'); }
 }
 function submitForm(form,fn) {
@@ -116,10 +116,10 @@ function success(result,title) {
     try {rememberOwner(localStorage,result.manageUrl,location.origin);remembered = true;} catch {}
   }
   $('.form-card').innerHTML = `<div class="success"><h2>${title}</h2><p>记录编号：<span class="mono">${esc(result.id)}</span></p>
-    ${result.manageUrl ? `<p>请保存以下专属管理链接。链接包含管理凭证，只有你本人可用，请勿转发到群。</p><input aria-label="专属管理链接" readonly value="${esc(result.manageUrl)}"><button id="copy-manage" class="button dark">复制管理链接</button><a class="button" href="${esc(result.manageUrl)}">进入管理页面</a>` : ''}
-    ${result.manageUrl?.includes('/#owner/') ? `<p>${remembered ? '已加入本浏览器的「我的房源」。换设备时请导入专属管理链接。':'本浏览器无法保存管理凭证，请务必复制专属链接。'}</p><a class="button" href="#my-listings">我的房源</a>` : ''}
+    ${result.manageUrl ? `<p>请复制并私下保存以下专属管理链接。持有有效链接的人可以查看和修改对应记录，请勿发到群里或转交他人。</p><input aria-label="专属管理链接" readonly value="${esc(result.manageUrl)}"><button id="copy-manage" class="button dark">复制管理链接</button><a class="button" href="${esc(result.manageUrl)}">进入管理页面</a>` : ''}
+    ${result.manageUrl?.includes('/#owner/') ? `<p>${remembered ? '已加入本浏览器的「我的房源」。':'本浏览器无法保存管理凭证，请务必复制专属链接。'}本站未绑定微信身份，同一微信换手机或浏览器也不会自动找回房源。请将链接保存到个人收藏；换设备后直接打开，或在「我的房源」→「导入已有房源」中验证并导入。</p><a class="button" href="#my-listings">我的房源</a>` : ''}
     <p>${result.mode ? `${esc(result.mode)}。` : ''}${result.message ? esc(result.message) : '信息已保存，管理员审核或匹配后通过原平台联系。'}</p><a class="inline-link" href="#board">返回看板</a></div>`;
-  $('#copy-manage')?.addEventListener('click',() => copy(result.manageUrl));
+  $('#copy-manage')?.addEventListener('click',() => copy(result.manageUrl,'管理链接已复制，请保存到个人收藏，勿发到群里。'));
 }
 function extractionFields(data = {}) {
   return `<div class="form-grid">${select('区域','区域',['',...config.regions],data.区域)}
@@ -229,13 +229,13 @@ async function myListings() {
     if (current !== navigation) return;
   }
   app.innerHTML = `<div class="form-wrap">${head('我的房源','查看本浏览器保存的房源，包括待审核和已下架记录。修改信息后需重新审核。')}
-    <p class="field-help">管理凭证保存在当前浏览器，房源数据保存在云端。换设备、清除浏览器数据或使用微信内置浏览器时，请导入专属管理链接。请勿把链接转发到群。</p>
+    <div class="notice"><strong>房源管理依靠专属链接</strong><p>房源数据保存在云端，管理凭证保存在当前浏览器。本站未绑定微信身份，同一微信换手机或浏览器也不会自动找回房源。</p><p>换设备或清理浏览器数据后，直接打开保存的专属管理链接，或在下方「导入已有房源」中粘贴链接并验证。持有有效链接的人可以查看和修改该房源，请私下保存，勿发到群里或转交他人。</p></div>
     ${storageAvailable ? '' : '<p class="error">当前浏览器无法保存管理凭证，请使用专属管理链接直接打开房源。</p>'}
     <div class="form-actions"><a class="button dark" href="#submit">发布新房源</a><button class="button" id="refresh-mine">刷新房源</button></div>
     <section class="space" aria-label="已保存的房源">${rows.length ? rows.map(({entry,listing:l,error})=>`<article class="admin-card">
       ${l ? `<span class="badge">${esc(l.房源状态)}</span><h3 class="space">${esc(l.小区 || '小区待补充')} · ${esc(l.户型 || '户型待补充')}</h3><p>月租：${l['月租（数字）'] ? `¥${esc(l['月租（数字）'])}`:'待补充'} · ${esc(buildingSummary(l))}<br>更新：${esc(fmt(l.更新时间))}</p><a class="button" href="${esc(entry.href)}">查看 / 编辑房源</a>` : `<h3>暂时无法读取房源</h3><p>${esc(error)}</p>`}
       <p class="mono">房源编号：${esc(entry.id)}</p><button class="text-button" data-forget="${esc(entry.id)}">从本浏览器移除管理凭证</button></article>`).join('') : '<div class="empty">本浏览器尚未保存房源。<br>新提交会自动加入；已提交的房源请在下方导入管理链接。</div>'}</section>
-    <form class="form-card" id="import-owner"><h2>导入已有房源</h2><label class="field-label" for="owner-link">专属房源管理链接</label><textarea id="owner-link" name="link" required maxlength="1500" placeholder="粘贴提交成功时保存的专属管理链接"></textarea><p class="field-help">原帖链接不能证明房源管理权限。丢失管理链接时，请通过原平台联系管理员；管理员核验身份后可重发链接，旧链接会失效。</p><div class="form-actions"><button type="submit" class="button dark">验证并导入</button></div><p class="error" role="alert"></p></form></div>`;
+    <form class="form-card" id="import-owner"><h2>导入已有房源</h2><label class="field-label" for="owner-link">专属房源管理链接</label><textarea id="owner-link" name="link" required maxlength="1500" placeholder="粘贴提交成功时保存的完整专属管理链接"></textarea><p class="field-help">验证后，这条房源会加入当前浏览器的「我的房源」。每条房源分别保存和导入对应链接；小红书原帖链接不能用于编辑。丢失管理链接且原浏览器也无法使用时，请通过原平台联系管理员核验后重发，旧链接会失效。</p><div class="form-actions"><button type="submit" class="button dark">验证并导入</button></div><p class="error" role="alert"></p></form></div>`;
   $('#refresh-mine').addEventListener('click',()=>route());
   document.querySelectorAll('[data-forget]').forEach(b=>b.addEventListener('click',()=>{
     try {forgetOwner(localStorage,b.dataset.forget,location.origin);route();} catch {toast('无法更新本浏览器的管理凭证');}
@@ -258,16 +258,16 @@ async function ownerPage(rid,token) {
     <div class="form-actions">
     ${['未出租','洽谈中'].includes(l.房源状态) ? '<button class="button" data-owner-status="洽谈中">正在洽谈</button><button class="button dark" data-owner-status="已出租">已出租，下架</button>':''}
     ${['洽谈中','已出租'].includes(l.房源状态) ? '<button class="button" data-owner-status="待审核">申请重新审核</button>':''}
-    <button class="button" id="copy-owner-link">复制专属管理链接</button></div><p class="field-help">请勿转发本页链接。修改信息会暂时退出公开看板。</p><p class="error" role="alert"></p></div>
+    <button class="button" id="copy-owner-link">复制专属管理链接</button></div><p class="field-help">请将专属管理链接保存到个人收藏。换手机或浏览器后，直接打开链接，或进入「我的房源」→「导入已有房源」恢复管理；同一微信不会自动同步。持有有效链接的人可以查看和修改该房源，请勿发到群里或转交他人。修改信息会暂时退出公开看板。</p><p class="error" role="alert"></p></div>
     ${l.房源状态 === '虚假下架' ? '<div class="notice">房源已被管理员下架，请通过原平台联系管理员复核后再修改。</div>' : `<form id="owner-edit" class="form-card"><h2>编辑房源信息</h2>
     <p class="field-help">原帖链接：<a class="inline-link" href="${esc(l.来源链接)}" target="_blank" rel="noopener noreferrer">${esc(l.来源链接)}</a></p>
     ${extractionFields({...l,月租:l['月租（数字）']})}<div class="form-grid space">${select('房源身份（仍需人工核验）','房源类型',['房东直租','二房东','中介'],l.房源类型)}
     ${field('原平台联系链接','owner-contact','url',l['提交人联系方式（管理员可见）'],'placeholder="留空默认原帖"')}</div>
-    <div class="space"><label class="field-label" for="owner-copy">完整房源文案（选填）</label><textarea id="owner-copy" name="copy" maxlength="10000">${esc(l['房源原文（管理员可见）'])}</textarea><p class="field-help">文案仅供你和管理员核对，请移除手机号和微信号。保存文案不会自动覆盖上方字段，请一起核对。</p></div>
+    <div class="space"><label class="field-label" for="owner-copy">完整房源文案（选填）</label><textarea id="owner-copy" name="copy" maxlength="10000">${esc(l['房源原文（管理员可见）'])}</textarea><p class="field-help">文案仅供持有本房源管理凭证的人和管理员核对，请移除手机号和微信号。保存文案不会自动覆盖上方字段，请一起核对。</p></div>
     <details class="space"><summary>查看提交时的分享原文</summary><p class="owner-original">${esc(l['分享原文（管理员可见）'] || '未提供')}</p></details>
     ${consent('我有权修改此房源，已核对信息并移除手机号、微信号，同意重新提交管理员审核。')}
     <div class="form-actions"><button type="submit" class="button dark">保存修改，重新提交审核</button></div><p class="error" role="alert"></p></form>`}</div>`;
-  $('#copy-owner-link').addEventListener('click',()=>copy(`${location.origin}/#owner/${rid}/${token}`));
+  $('#copy-owner-link').addEventListener('click',()=>copy(`${location.origin}/#owner/${rid}/${token}`,'管理链接已复制，请保存到个人收藏，勿发到群里。'));
   if ($('#owner-edit')) submitForm($('#owner-edit'),async f=>{
     const fields = Object.fromEntries(f);
     fields['月租（数字）'] = fields.月租;delete fields.月租;
@@ -433,7 +433,7 @@ function recoverOwnerLink(l) {
   submitForm($('#recover-owner-form'),async f=>{
     const result = await api(`/api/admin/listings/${l.房源ID}/owner-link`,{admin:true,method:'POST',body:{identityVerified:f.get('consent')==='on',version:l._version}});
     await admin();
-    $('#detail-content').innerHTML = `<h2>新管理链接已生成</h2><p>仅通过原平台私信交给已核验的房东，请勿发到群。旧链接已失效。</p><input aria-label="新房东管理链接" readonly value="${esc(result.manageUrl)}"><div class="form-actions"><button class="button dark" id="copy-recovered-owner">复制新链接</button></div>`;
+    $('#detail-content').innerHTML = `<h2>新管理链接已生成</h2><p>仅通过原平台私信交给已核验的房东，并提醒其私下保存。持有有效链接的人可以管理此房源，请勿发到群里；旧链接已失效。</p><input aria-label="新房东管理链接" readonly value="${esc(result.manageUrl)}"><div class="form-actions"><button class="button dark" id="copy-recovered-owner">复制新链接</button></div>`;
     $('#copy-recovered-owner').addEventListener('click',()=>copy(result.manageUrl));
   });
 }
