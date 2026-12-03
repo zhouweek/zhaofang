@@ -3,14 +3,32 @@
   "publicUrl": "https://jingju-beijing.onrender.com",
   "service": "jingju-beijing",
   "serviceId": "srv-dc8ek7i9lscs73817j40",
-  "deploymentId": "dep-dc8gqcijnfac73drqtpg",
-  "deployedCommit": "3d67c41",
+  "deploymentId": "dep-dc8h393rjlhs73fb2urg",
+  "deployedCommit": "d1a6d83",
   "status": "Live",
   "hostingPlan": "Free",
   "computePriceUsdPerMonth": 0,
   "persistentDisk": false,
   "dataBackend": "vika",
   "sqliteUse": "temporary in-memory query index only",
+  "landlordManagementUpdate": {
+    "status": "Live",
+    "featureCommit": "d1a6d83",
+    "entryUrl": "https://jingju-beijing.onrender.com/#my-listings",
+    "headerHomeAndSubmitEntries": "PASS",
+    "localMobileAndDesktopFullEditingFlow": "PASS",
+    "localPublishedListingWithdrawnAfterEditing": "PASS",
+    "cloudEditingAndCredentialRecoveryRestart": "PASS",
+    "publicOwnerImportAndBrowserPersistence": "PASS",
+    "publicWidths": [390, 820, 1280],
+    "publicPageErrors": [],
+    "productionBusinessWritesDuringVerification": 0,
+    "existingListingId": "BJ_2efdfb4d32034165",
+    "existingListingCurrentStatus": "虚假下架",
+    "existingListingOwnerCredentialValid": true,
+    "publicAdminDownlistingEditGuard": "PASS",
+    "note": "Existing user-provided record was already admin-downlisted; live verification imported and read it without changing status. Editing requires administrator review and return to pending review."
+  },
   "shareIntakeUpdate": {
     "status": "Live",
     "featureCommit": "3d67c41",
@@ -69,6 +87,6 @@
     "Free runtime and traffic quotas are shared within the workspace.",
     "n8n runs locally; scheduled workflows pause when the computer shuts down.",
     "AI and WeCom webhooks are not configured; rule extraction and manual copying are active.",
-    "One user-supplied rental share is saved pending review; full note body, region and rent still need to be supplied and verified."
+    "One user-supplied rental share is currently admin-downlisted. Its owner can import the private management link to view it; administrator review is required before editing is reopened."
   ]
 }
