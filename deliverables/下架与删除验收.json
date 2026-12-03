@@ -23,5 +23,16 @@
     "pageErrors": [],
     "horizontalOverflow": false
   },
+  "publicUi": {
+    "status": "Live",
+    "commit": "e0e8c9b",
+    "deploymentId": "dep-dc8h85tg1s2s73a0b01g",
+    "widths": [390, 1280],
+    "downlistAndPermanentDeleteDialogs": "PASS",
+    "cancelPreservesRecord": "PASS",
+    "horizontalOverflow": false,
+    "pageErrors": [],
+    "businessWriteAttempts": 0
+  },
   "productionRecordsDeletedDuringTesting": 0
 }
