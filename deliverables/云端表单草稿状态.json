@@ -1,0 +1,16 @@
+{
+  "forms": [
+    {
+      "name": "北京直租｜房源提交",
+      "formId": "fomAoG9HVvpjZen3pf",
+      "datasheetId": "dstia5pgDQLpHbcMuk",
+      "editorUrl": "https://vika.cn/workbench/fomAoG9HVvpjZen3pf",
+      "status": "草稿，尚未完成字段精简与必填设置",
+      "currentFieldCount": 21,
+      "intendedFields": ["来源链接", "房源类型", "内部备注", "提交人联系方式（管理员可见）"],
+      "note": "内部备注应在表单中展示为租房完整文案。未对外提供分享链接，不作为已验收的公开提交入口。"
+    }
+  ],
+  "pendingForms": ["租客求租需求", "假房源/已租举报"],
+  "limitations": "Chrome专用自动化插件未连接、桌面录屏权限被拒绝，部分编辑图标缺少可识别辅助功能标签。"
+}

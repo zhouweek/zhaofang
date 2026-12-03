@@ -35,6 +35,28 @@ function submitForm(form,fn) {
 }
 function head(title,description) { return `<div class="page-head"><div class="eyebrow">BEIJING RENTAL / 京居</div><h1>${title}</h1><p>${description}</p></div>`; }
 function notice() { return config.demo ? '<div class="notice">当前为本地演示模式，标注“示例”的房源均为虚构测试数据，不可联系或看房。正式模式从空库开始。</div>' : ''; }
+function home() {
+  app.innerHTML = `<section class="entry-page">
+    <div class="entry-heading"><div class="eyebrow">北京直租 · 从这里开始</div>
+      <h1>好房源与合适的人，<br><em>在这里相遇。</em></h1>
+      <p>一个入口，连接出租与找房。选择你需要的服务。</p></div>
+    ${notice()}
+    <div class="entry-grid" aria-label="房东和租客入口">
+      <a class="entry-card landlord" href="#submit" aria-label="我是房东，提交房源">
+        <span class="entry-symbol" aria-hidden="true">＋</span><span class="entry-kicker">出租房屋</span>
+        <h2>我是房东</h2><p>录入房源信息，审核后展示，<br>让合适的租客找到你的房子。</p>
+        <span class="entry-action">提交房源 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="entry-card tenant" href="#board" aria-label="我是租客，查询房源">
+        <span class="entry-symbol" aria-hidden="true">⌕</span><span class="entry-kicker">寻找下一站生活</span>
+        <h2>我是租客</h2><p>按区域、预算、地铁筛选，<br>查看在架房源，通过原帖联系。</p>
+        <span class="entry-action">查询房源 <span aria-hidden="true">↗</span></span>
+      </a>
+    </div>
+    <div class="entry-notes"><span>人工审核后展示</span><span>原平台私信联系</span><span>失效信息可举报</span></div>
+    <p class="entry-secondary">想让合适的房子找到你？<a href="#demand">登记求租偏好 ↗</a></p>
+  </section>`;
+}
 function card(l) {
   const tags = [l.付款方式,l.朝向 ? `朝${l.朝向}` : '',l.是否可养宠 === '可' ? '可养宠' : '',...(l.配套 || '').split(/[、,，]/).slice(0,2)].filter(Boolean);
   return `<article class="listing-card"><div class="card-top"><div class="pill-group"><span class="badge">${l._demo ? '示例房源':'直租 · 人工审核'}</span>${l._pinned ? '<span class="badge pin">付费置顶</span>':''}</div><span class="card-region">${esc(l.区域)}区</span></div>
@@ -298,12 +320,14 @@ async function route() {
   const current = ++navigation;
   clearTimeout(refreshTimer);
   if ($('#detail-dialog').open) $('#detail-dialog').close();
-  const [page = 'board',rid,token] = location.hash.slice(1).split('/');
+  const [rawPage,rid,token] = location.hash.slice(1).split('/');
+  const page = rawPage || 'home';
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active',a.dataset.nav === page));
   app.innerHTML = '<div class="loading">正在加载…</div>';
   window.scrollTo(0,0);
   try {
-    if (page === 'board' || !page) await board();
+    if (page === 'home') home();
+    else if (page === 'board') await board();
     else if (page === 'submit') submitListing();
     else if (page === 'demand' && rid && token) await demandPage(rid,token);
     else if (page === 'demand') demandForm();

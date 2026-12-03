@@ -6,3 +6,38 @@
 @media(max-width:760px){.header{height:73px;padding:0 20px}.brand{font-size:22px}.brand-sub{font-size:9px}.brand-mark{width:37px;height:37px;font-size:22px}nav{display:none}.header .button{font-size:11px;padding:10px 12px}main{padding:0 20px}.hero{grid-template-columns:1fr;padding:30px 0 24px;gap:22px}h1{font-size:35px;letter-spacing:-1px}.hero p{font-size:12px}.hero-note{font-size:10px;gap:12px;margin-top:18px}.city-card{display:none}.filter-panel{padding:19px}.filter-grid{grid-template-columns:1fr 1fr;gap:13px}.filter-field label{font-size:10px}.board-layout{grid-template-columns:1fr;margin-top:25px}.board-layout aside{display:grid;grid-template-columns:1fr 1fr;gap:12px}.side-card{margin-bottom:0}.side-footer{grid-column:1/-1}.cards{grid-template-columns:1fr}.listing-card{padding:21px}.card-bottom{margin-top:16px}.listing-card h3{margin-top:14px}.results-head h2{font-size:17px}.notice{font-size:10px}footer{padding:25px 20px;grid-template-columns:1fr;gap:17px}.footer-links{flex-direction:row;flex-wrap:wrap;gap:20px}.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}.form-card{padding:21px}.page-head h1{font-size:27px}.service-grid{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr;gap:10px}.metric{padding:15px}.top-actions{align-items:flex-start}.top-actions .button{white-space:nowrap}.admin-card{padding:18px}.detail-grid{gap:16px}dialog{padding:25px}.checks{gap:15px}.sort-label{font-size:9px}.results-head h2 span{display:block;padding:6px 0 0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media(min-width:761px) and (max-width:1000px){.city-title{font-size:26px;letter-spacing:2px}}
+.entry-page{max-width:950px;margin:auto;padding:52px 0 38px}
+.entry-heading{text-align:center;margin-bottom:32px}
+.entry-heading h1{font-size:42px;line-height:1.35;letter-spacing:-1px}
+.entry-heading p{color:var(--muted);line-height:1.8;font-size:14px;margin:14px 0 0}
+.entry-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.entry-card{display:block;position:relative;border:1px solid var(--line);border-radius:22px;padding:32px;background:white;transition:transform .15s,box-shadow .15s}
+.entry-card:hover{transform:translateY(-3px);box-shadow:0 12px 32px #164f4011}
+.entry-card.landlord{background:var(--green);border-color:var(--green);color:white}
+.entry-card.tenant{background:#edf2e4;border-color:#dce5ce}
+.entry-symbol{position:absolute;right:30px;top:27px;width:48px;height:48px;border:1px solid #ffffff33;border-radius:15px;display:grid;place-items:center;font-size:28px;font-weight:300}
+.tenant .entry-symbol{border-color:#164f4020;color:var(--green)}
+.entry-kicker{display:block;font-size:11px;letter-spacing:1.4px;color:#bed0b9}
+.tenant .entry-kicker{color:#728466}
+.entry-card h2{font-size:30px;letter-spacing:1px;margin:23px 0 14px;font-weight:600}
+.entry-card p{font-size:13px;color:#c2d0bd;line-height:1.9;margin:0 0 27px}
+.tenant p{color:#75846a}
+.entry-action{display:flex;justify-content:space-between;align-items:center;padding:14px 17px;border-radius:10px;background:var(--lime);color:var(--green);font-weight:600;font-size:14px}
+.tenant .entry-action{background:white;border:1px solid #dce5ce}
+.entry-notes{display:flex;justify-content:center;gap:28px;margin:26px 0 20px;font-size:12px;color:#768569}
+.entry-notes span:before{content:"✓";color:var(--green);margin-right:7px}
+.entry-secondary{text-align:center;font-size:12px;color:var(--muted);line-height:1.8}
+.entry-secondary a{color:var(--green);margin-left:8px;text-decoration:underline}
+@media(max-width:760px){
+  .entry-page{padding:30px 0 24px}
+  .entry-heading{margin-bottom:23px}
+  .entry-heading h1{font-size:29px;letter-spacing:-.5px}
+  .entry-heading p{font-size:12px}
+  .entry-grid{grid-template-columns:1fr;gap:15px}
+  .entry-card{padding:22px 24px;border-radius:17px}
+  .entry-card h2{font-size:24px;margin:13px 0 9px}
+  .entry-card p{font-size:12px;margin-bottom:17px}
+  .entry-symbol{right:23px;top:20px;width:40px;height:40px;font-size:25px}
+  .entry-action{padding:11px 14px;font-size:13px}
+  .entry-notes{gap:12px;font-size:10px;margin-top:20px;flex-wrap:wrap}
+}

@@ -1,0 +1,43 @@
+# Free compute; all durable state is stored in private Vika tables.
+services:
+  - type: web
+    name: jingju-beijing
+    runtime: node
+    repo: https://github.com/zhouweek/zhaofang
+    branch: main
+    region: singapore
+    plan: free
+    numInstances: 1
+    autoDeployTrigger: "off"
+    buildCommand: npm run check
+    startCommand: node server.mjs
+    healthCheckPath: /api/config
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.1
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: "10000"
+      - key: DATA_BACKEND
+        value: vika
+      - key: DEMO_MODE
+        value: "false"
+      - key: ADMIN_TOKEN
+        sync: false
+      - key: AUTOMATION_TOKEN
+        sync: false
+      - key: VIKA_TOKEN
+        sync: false
+      - key: VIKA_LISTINGS_ID
+        sync: false
+      - key: VIKA_DEMANDS_ID
+        sync: false
+      - key: VIKA_REPORTS_ID
+        sync: false
+      - key: VIKA_RIGHTS_ID
+        sync: false
+      - key: VIKA_SYSTEM_ID
+        sync: false

@@ -7,12 +7,14 @@ import {fileURLToPath} from 'node:url';
 import {schema, publicFields, regions, statuses, types} from './lib/schema.mjs';
 import {InputError, clean, sourceLink, canonical, extract, date, number, choice, matches, normalizeExtraction} from './lib/domain.mjs';
 import * as vika from './lib/vika.mjs';
+import {cloudStore} from './lib/cloud-store.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const demo = process.env.DEMO_MODE === 'true';
+const cloud = !demo && process.env.DATA_BACKEND === 'vika';
 const host = process.env.HOST || '127.0.0.1';
 const port = Number(process.env.PORT || 3210);
-const base = (process.env.PUBLIC_BASE_URL || `http://localhost:${port}`).replace(/\/$/,'');
+const base = (process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${port}`).replace(/\/$/,'');
 const adminToken = demo ? 'demo-admin-local-only' : (process.env.ADMIN_TOKEN || '');
 const automationToken = process.env.AUTOMATION_TOKEN || '';
 if (!adminToken || adminToken.length < 16) {
@@ -23,8 +25,8 @@ if (demo && host !== '127.0.0.1' && host !== 'localhost') {
   console.error('演示模式仅可绑定本机。'); process.exit(1);
 }
 const dataDir = process.env.DATA_DIR || join(root,'data',demo ? 'demo' : 'production');
-mkdirSync(dataDir,{recursive:true, mode:0o700});
-const db = new DatabaseSync(join(dataDir,'rentals.sqlite'));
+if (!cloud) mkdirSync(dataDir,{recursive:true, mode:0o700});
+const db = new DatabaseSync(cloud ? ':memory:' : join(dataDir,'rentals.sqlite'));
 db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS records (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL, fields TEXT NOT NULL,
@@ -93,10 +95,10 @@ function publicListings(query = new URLSearchParams()) {
       && (!query.get('region') || f.区域 === query.get('region'))
       && (!query.get('budget') || (f['月租（数字）'] && f['月租（数字）'] <= Number(query.get('budget'))))
       && (!query.get('layout') || f.户型 === query.get('layout'))
-      && (!query.get('metro') || f.地铁.includes(query.get('metro')))
+      && (!query.get('metro') || (f.地铁 || '').includes(query.get('metro')))
       && (query.get('pets') !== 'true' || f.是否可养宠 === '可')
       && (!query.get('q') || `${f.小区} ${f.地铁} ${f.区域}`.includes(query.get('q')));
-  }).map(publicListing).sort((a,b) => Number(b._pinned)-Number(a._pinned) || b.更新时间.localeCompare(a.更新时间));
+  }).map(publicListing).sort((a,b) => Number(b._pinned)-Number(a._pinned) || String(b.更新时间).localeCompare(String(a.更新时间)));
 }
 function requireRecord(rid, kind) {
   const r = one(rid);
@@ -161,6 +163,7 @@ async function listingInput(b) {
 }
 let pushBusy = false;
 async function syncPush() {
+  if (cloud) return {synced:0,errors:[],pending:db.prepare('SELECT count(*) AS n FROM sync_jobs').get().n,mode:'维格云直接持久化'};
   if (pushBusy) return {synced:0,errors:[],pending:db.prepare('SELECT count(*) AS n FROM sync_jobs').get().n,busy:true};
   pushBusy = true;
   try {
@@ -519,10 +522,41 @@ async function api(req,res,url) {
   throw new InputError('接口不存在。',404);
 }
 const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml'};
+const store = cloud ? cloudStore(db) : null;
+let queue = Promise.resolve(), lastRefresh = Date.now(), recoveryRequired = false;
+if (store) {
+  await store.init();
+  await vikaPull();
+  await store.commit();
+}
+async function cloudApi(req,res,url) {
+  // Serialize readers and writers: never expose a mutation before Vika has
+  // acknowledged the journal and business records.
+  let status, responseHeaders, payload;
+  const buffered = {writeHead(s,h) {status=s;responseHeaders=h;},end(b) {payload=b;}};
+  try {
+    if (recoveryRequired) { await store.recover(); recoveryRequired = false; }
+    if (Date.now()-lastRefresh > 60000) {
+      await store.refresh((rid,status) => tx(() => updateStatus(one(rid),status,'维格管理员')));
+      lastRefresh = Date.now();
+    }
+    await api(req,buffered,url);
+    await store.commit();
+  } catch(e) {
+    recoveryRequired = true;
+    throw e;
+  }
+  res.writeHead(status,responseHeaders); res.end(payload);
+}
 const server = http.createServer(async (req,res) => {
   try {
     const url = new URL(req.url,base);
-    if (url.pathname.startsWith('/api/')) return await api(req,res,url);
+    if (url.pathname.startsWith('/api/')) {
+      if (!store) return await api(req,res,url);
+      const next = queue.then(() => cloudApi(req,res,url));
+      queue = next.catch(() => {});
+      return await next;
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new InputError('请求方式不支持。',405);
     const requested = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname).replace(/^\/+/,'');
     const filename = resolve(root,'public',requested);
@@ -534,6 +568,6 @@ const server = http.createServer(async (req,res) => {
     json(res,{error:e instanceof InputError ? e.message : '服务暂不可用，请稍后重试。'},e instanceof InputError ? e.status : 500);
   }
 });
-server.listen(port,host,() => console.log(`北京租房看板：http://${host}:${port}\n模式：${demo ? '本地演示（示例房源）':'正式（需人工录入真实房源）'}\n数据库：${dataDir}`));
+server.listen(port,host,() => console.log(`北京租房看板：http://${host}:${server.address().port}\nLISTEN_PORT=${server.address().port}\n模式：${demo ? '本地演示（示例房源）':'正式（需人工录入真实房源）'}\n存储：${cloud ? '维格云（本机仅内存索引）':dataDir}`));
 process.on('SIGTERM',() => server.close(() => {db.close();process.exit(0);}));
 process.on('SIGINT',() => server.close(() => {db.close();process.exit(0);}));
