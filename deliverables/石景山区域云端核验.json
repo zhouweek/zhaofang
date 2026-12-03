@@ -1,0 +1,42 @@
+{
+  "verifiedAt": "2026-12-03T12:43:32.168Z",
+  "expected": [
+    "海淀",
+    "朝阳",
+    "昌平",
+    "通州",
+    "丰台",
+    "石景山"
+  ],
+  "fields": [
+    {
+      "table": "房源表",
+      "field": "区域",
+      "type": "SingleSelect",
+      "options": [
+        "海淀",
+        "朝阳",
+        "昌平",
+        "通州",
+        "丰台",
+        "石景山"
+      ],
+      "status": "PASS"
+    },
+    {
+      "table": "求租需求表",
+      "field": "意向区域（多选）",
+      "type": "MultiSelect",
+      "options": [
+        "海淀",
+        "朝阳",
+        "昌平",
+        "通州",
+        "丰台",
+        "石景山"
+      ],
+      "status": "PASS"
+    }
+  ],
+  "businessRecordsModified": 0
+}

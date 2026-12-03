@@ -1,0 +1,94 @@
+{
+  "base": "https://jingju-beijing.onrender.com",
+  "verifiedAt": "2026-12-03T12:44:57.459Z",
+  "regions": [
+    "海淀",
+    "朝阳",
+    "昌平",
+    "通州",
+    "丰台",
+    "石景山"
+  ],
+  "checks": [
+    {
+      "width": 390,
+      "page": "submit",
+      "options": [
+        "海淀",
+        "朝阳",
+        "昌平",
+        "通州",
+        "丰台",
+        "石景山"
+      ],
+      "status": "PASS"
+    },
+    {
+      "width": 390,
+      "page": "board",
+      "options": [
+        "海淀",
+        "朝阳",
+        "昌平",
+        "通州",
+        "丰台",
+        "石景山"
+      ],
+      "status": "PASS"
+    },
+    {
+      "width": 390,
+      "page": "demand",
+      "options": [
+        "海淀",
+        "朝阳",
+        "昌平",
+        "通州",
+        "丰台",
+        "石景山"
+      ],
+      "status": "PASS"
+    },
+    {
+      "width": 1280,
+      "page": "submit",
+      "options": [
+        "海淀",
+        "朝阳",
+        "昌平",
+        "通州",
+        "丰台",
+        "石景山"
+      ],
+      "status": "PASS"
+    },
+    {
+      "width": 1280,
+      "page": "board",
+      "options": [
+        "海淀",
+        "朝阳",
+        "昌平",
+        "通州",
+        "丰台",
+        "石景山"
+      ],
+      "status": "PASS"
+    },
+    {
+      "width": 1280,
+      "page": "demand",
+      "options": [
+        "海淀",
+        "朝阳",
+        "昌平",
+        "通州",
+        "丰台",
+        "石景山"
+      ],
+      "status": "PASS"
+    }
+  ],
+  "businessWrites": 0,
+  "pageErrors": []
+}
