@@ -14,5 +14,18 @@
     "pageErrors": []
   },
   "dataStatusValuesChanged": false,
-  "deploymentStatus": "Pending"
+  "deploymentStatus": "Live",
+  "featureCommit": "52dc0cb",
+  "deploymentId": "dep-dc8hrtajnfac73duhpbg",
+  "publicUi": {
+    "widths": [390, 1280],
+    "adminOwnerAndMyListingsStatus": "PASS",
+    "relistingReviewEntry": "PASS",
+    "missingFieldsAndUncheckedReviewBlockSubmission": "PASS",
+    "horizontalOverflow": false,
+    "pageErrors": [],
+    "businessWriteAttempts": 0,
+    "existingListingStatus": "虚假下架",
+    "existingListingMissingFields": ["区域", "月租"]
+  }
 }
