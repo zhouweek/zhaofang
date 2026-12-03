@@ -32,6 +32,22 @@
     "privateOriginalCleanup": "PASS",
     "ownerEditingAndCredentialRecovery": "PASS"
   },
-  "deploymentStatus": "Not deployed",
-  "deploymentBlocker": "Computer Use SDK: ordinary desktop lock state changed"
+  "deploymentStatus": "Live",
+  "featureCommit": "e270063",
+  "deploymentId": "dep-dc8hn0lg1s2s73a1kn40",
+  "liveVerification": {
+    "listingId": "BJ_2efdfb4d32034165",
+    "viewportWidth": 390,
+    "confirmationResponse": 200,
+    "persistentSuccessFeedback": "PASS",
+    "listingStatus": "虚假下架",
+    "pendingWrites": 0,
+    "directVikaRecentWriteConfirmed": true,
+    "blankSystemRowsPreserved": 3,
+    "journalPending": false,
+    "downlistingRequests": 1,
+    "permanentDeleteRequests": 0,
+    "pageErrors": []
+  },
+  "deploymentBlocker": null
 }
