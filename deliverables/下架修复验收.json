@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-03",
+  "issue": "Confirmation of downlisting returns a generic HTTP 500.",
+  "cause": "The Vika system table contains three automatic blank rows without a key. Journal tail cleanup called startsWith on an undefined key.",
+  "productionReadOnlyEvidence": {
+    "systemTableRows": 6,
+    "blankRowsWithoutKeys": 3,
+    "businessRecordsModified": 0,
+    "recordsDeleted": 0
+  },
+  "beforeFixIsolatedReproduction": {
+    "fixtureBlankRows": 3,
+    "expectedSubmissionStatus": 201,
+    "actualSubmissionStatus": 500,
+    "sameGenericErrorAsScreenshot": true
+  },
+  "fix": "Read only nonempty string keys into the journal controls; preserve automatic blank rows.",
+  "syntaxCheck": "PASS",
+  "initialFixedRun": {
+    "submissionAndDownlisting": "PASS",
+    "restartAndInterruptedWriteRecovery": "PASS",
+    "ownerEditingAndCredentialRecovery": "PASS",
+    "remainingIssue": "The original-cleanup test assertion also needed to skip contentless blank rows; corrected before the complete rerun."
+  },
+  "cloudRegression": "PASS",
+  "fixedCloudChecks": {
+    "threeBlankRowsPreserved": "PASS",
+    "submissionAndDownlisting": "PASS",
+    "permanentDeletionAndRelatedRecordCleanup": "PASS",
+    "sameSourceResubmission": "PASS",
+    "restartAndInterruptedWriteRecovery": "PASS",
+    "privateOriginalCleanup": "PASS",
+    "ownerEditingAndCredentialRecovery": "PASS"
+  },
+  "deploymentStatus": "Not deployed",
+  "deploymentBlocker": "Computer Use SDK: ordinary desktop lock state changed"
+}

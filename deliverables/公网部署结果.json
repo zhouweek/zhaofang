@@ -11,6 +11,17 @@
   "persistentDisk": false,
   "dataBackend": "vika",
   "sqliteUse": "temporary in-memory query index only",
+  "downlistingBlankRowFix": {
+    "status": "Pending deployment",
+    "rootCause": "Three blank Vika system rows without keys caused journal tail cleanup to throw.",
+    "fix": "Ignore unkeyed system rows when reading journal controls.",
+    "syntax": "PASS",
+    "isolatedCloudRegression": "PASS",
+    "productionReadOnlyEvidence": "6 system rows, including 3 automatic blank rows",
+    "productionRecordsModifiedDuringDiagnosis": 0,
+    "deploymentBlocker": "Computer Use SDK: ordinary desktop lock state changed",
+    "acceptanceRecord": "deliverables/下架修复验收.json"
+  },
   "ownerCredentialGuidanceUpdate": {
     "status": "Live",
     "featureCommit": "214311c",

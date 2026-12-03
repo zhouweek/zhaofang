@@ -7,7 +7,12 @@ import {once} from 'node:events';
 import assert from 'node:assert/strict';
 const temp = mkdtempSync(join(tmpdir(),'jingju-cloud-'));
 const fixture = join(temp,'vika.json'), fault = join(temp,'fault'), preload = join(temp,'mock.mjs');
-writeFileSync(fixture,'{}');
+// Vika creates blank rows in new tables; production has three in its journal.
+writeFileSync(fixture,JSON.stringify({dstsystem:[
+  {recordId:'recblank1',fields:{}},
+  {recordId:'recblank2',fields:{}},
+  {recordId:'recblank3',fields:{}}
+]}));
 writeFileSync(preload,`
 import {readFileSync,writeFileSync,existsSync,unlinkSync} from 'node:fs';
 const original = globalThis.fetch;
@@ -205,6 +210,7 @@ try {
   assert.equal(deletedState.dstlistings.length,0);
   assert.equal(deletedState.dstreports.length,0);
   for (const row of deletedState.dstsystem) {
+    if (row.fields.内容 === undefined) {assert.deepEqual(row.fields,{});continue;}
     assert.equal(row.fields.内容.includes('cloudAcceptance'),false,'private originals remain in journal');
     assert.equal(row.fields.内容.includes(updatedCopy),false,'private copy remains in journal');
   }
@@ -216,6 +222,9 @@ try {
   assert.equal(dash.listings.length,1);
   assert.equal(dash.listings[0].房源ID,replacement.id);
   assert.equal(dash.listings[0].房源状态,'待审核');
+  const finalState = JSON.parse(readFileSync(fixture,'utf8'));
+  assert.equal(finalState.dstsystem.filter(r => r.recordId.startsWith('recblank')).length,3);
+  console.log('PASS three blank Vika journal rows: submissions, downlisting, deletion and recovery succeed without removing blank rows');
   console.log('PASS permanent delete: authorization, confirmation, stale versions, cascade, retained payments');
   console.log('PASS lost DELETE response recovery, original cleanup in both cloud journals and same-link resubmission');
   console.log('Cloud acceptance passed; isolated fixture: '+temp);
