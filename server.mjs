@@ -88,6 +88,28 @@ function publicListing(r) {
   return {...Object.fromEntries(publicFields.map(k => [k,r.fields[k]])), _demo:Boolean(r.demo),
     _pinned:Boolean(r.fields.是否优选置顶 && Date.parse(r.fields.置顶有效期) > Date.now())};
 }
+const ownerEditableFields = ['区域','小区','地铁','户型','月租（数字）','楼层','是否有电梯','面积','付款方式','朝向','配套','是否可养宠','最早入住时间','房源类型','提交人联系方式（管理员可见）','房源原文（管理员可见）'];
+function ownerListing(r) {
+  return {...publicListing(r),...Object.fromEntries(ownerEditableFields.map(k => [k,r.fields[k]])),
+    '分享原文（管理员可见）':r.fields['分享原文（管理员可见）'],_version:r.version};
+}
+function editOwnerFields(previous, values) {
+  if (!values || typeof values !== 'object' || Array.isArray(values)) throw new InputError('房源字段格式无效。');
+  if (Object.keys(values).some(k => !ownerEditableFields.includes(k))) throw new InputError('包含不允许房东修改的字段。');
+  const f = {...previous};
+  for (const k of ['小区','地铁','户型','付款方式','朝向','配套']) if (Object.hasOwn(values,k)) f[k] = clean(values[k],500);
+  if (Object.hasOwn(values,'区域')) f.区域 = choice(values.区域,regions,'');
+  if (Object.hasOwn(values,'楼层')) f.楼层 = clean(values.楼层,50);
+  if (Object.hasOwn(values,'是否有电梯')) f.是否有电梯 = choice(values.是否有电梯,elevatorStatuses,'');
+  if (Object.hasOwn(values,'房源类型')) f.房源类型 = choice(values.房源类型,types);
+  if (Object.hasOwn(values,'月租（数字）')) f['月租（数字）'] = number(values['月租（数字）']);
+  if (Object.hasOwn(values,'面积')) f.面积 = number(values.面积,2000);
+  if (Object.hasOwn(values,'是否可养宠')) f.是否可养宠 = choice(values.是否可养宠,['可','不可','未知']);
+  if (Object.hasOwn(values,'最早入住时间')) f.最早入住时间 = date(values.最早入住时间);
+  if (Object.hasOwn(values,'提交人联系方式（管理员可见）')) f['提交人联系方式（管理员可见）'] = sourceLink(values['提交人联系方式（管理员可见）'] || f.来源链接);
+  if (Object.hasOwn(values,'房源原文（管理员可见）')) f['房源原文（管理员可见）'] = originalText(values['房源原文（管理员可见）'],'房源原文');
+  return f;
+}
 function publicListings(query = new URLSearchParams()) {
   return all('listings').filter(r => {
     const f = r.fields;
@@ -414,13 +436,38 @@ async function api(req,res,url) {
   if (ownerPath) {
     const r = requireRecord(ownerPath[1],'listings');
     owner(r,req.headers['x-owner-token']);
-    if (method === 'GET') return json(res,{listing:publicListing(r)});
+    if (method === 'GET') return json(res,{listing:ownerListing(r)});
     if (method === 'PATCH') {
-      const b = await body(req); const s = choice(b.status,['洽谈中','已出租','待审核']);
+      const b = await body(req);
+      if ((b.fields || b.version !== undefined) && b.version !== r.version) throw new InputError('房源已被更新，请刷新后重新修改。',409);
+      if (b.fields) {
+        if (b.consent !== true) throw new InputError('请确认修改的信息真实且不含私人联系方式。');
+        if (r.fields.房源状态 === '虚假下架') throw new InputError('房源已被管理员下架，请先联系管理员复核。',403);
+        const fields = editOwnerFields(r.fields,b.fields);
+        tx(() => {
+          fields.房源状态 = '待审核'; fields.更新时间 = now();
+          save('listings',fields); audit('房东修改信息，重新待审核',r.id);
+          event('review',`房东更新房源，待重新审核｜${fields.小区 || '小区待补充'}\n房源ID：${r.id}\n${base}/#admin`);
+        });
+        matchAll(); return json(res,{ok:true,status:'待审核'});
+      }
+      const s = choice(b.status,['洽谈中','已出租','待审核']);
       if (['待审核','虚假下架'].includes(r.fields.房源状态) && s !== '待审核')
         throw new InputError('房源尚未通过审核，无法更新出租状态。');
       tx(() => updateStatus(r,s,'房东')); return json(res,{ok:true});
     }
+  }
+  const recoverOwnerPath = path.match(/^\/api\/admin\/listings\/([^/]+)\/owner-link$/);
+  if (recoverOwnerPath && method === 'POST') {
+    const b = await body(req), r = requireRecord(recoverOwnerPath[1],'listings');
+    if (b.identityVerified !== true) throw new InputError('请先通过原平台核验申请人确为该房源提交人。');
+    if (b.version !== r.version) throw new InputError('记录已被更新，请刷新后操作。',409);
+    const token = secret();
+    tx(() => {
+      db.prepare('UPDATE records SET owner_hash=?,version=version+1 WHERE id=?').run(hash(token),r.id);
+      audit('管理员核验身份并重发房东管理链接（旧凭证失效）',r.id);
+    });
+    return json(res,{id:r.id,manageUrl:`${base}/#owner/${r.id}/${token}`});
   }
   const demandPath = path.match(/^\/api\/demand\/([^/]+)$/);
   if (demandPath) {

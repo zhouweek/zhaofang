@@ -3,14 +3,33 @@
   "publicUrl": "https://jingju-beijing.onrender.com",
   "service": "jingju-beijing",
   "serviceId": "srv-dc8ek7i9lscs73817j40",
-  "deploymentId": "dep-dc8gg4qfngtc738vtbr0",
-  "deployedCommit": "9aef76a",
+  "deploymentId": "dep-dc8gqcijnfac73drqtpg",
+  "deployedCommit": "3d67c41",
   "status": "Live",
   "hostingPlan": "Free",
   "computePriceUsdPerMonth": 0,
   "persistentDisk": false,
   "dataBackend": "vika",
   "sqliteUse": "temporary in-memory query index only",
+  "shareIntakeUpdate": {
+    "status": "Live",
+    "featureCommit": "3d67c41",
+    "vikaListingFieldCount": 25,
+    "privateOriginalFields": ["分享原文（管理员可见）", "房源原文（管理员可见）"],
+    "publicMobileAndDesktopShareDetection": "PASS",
+    "publicRulePrefill": "PASS",
+    "publicPageErrors": [],
+    "externalNoteRequests": 0,
+    "cloudOriginalRoundTripAndRestart": "PASS",
+    "suppliedListingId": "BJ_2efdfb4d32034165",
+    "suppliedListingStatus": "待审核",
+    "suppliedSourceUrl": "https://xhslink.cn/o/57RJWTpbElN",
+    "originalSharePreserved": true,
+    "fullBodyProvided": false,
+    "vikaPersistenceVerified": true,
+    "publiclyVisible": false,
+    "pendingWrites": 0
+  },
   "floorElevatorUpdate": {
     "status": "Live",
     "featureCommit": "727b7de",
@@ -50,6 +69,6 @@
     "Free runtime and traffic quotas are shared within the workspace.",
     "n8n runs locally; scheduled workflows pause when the computer shuts down.",
     "AI and WeCom webhooks are not configured; rule extraction and manual copying are active.",
-    "No real rental listings have been supplied."
+    "One user-supplied rental share is saved pending review; full note body, region and rent still need to be supplied and verified."
   ]
 }

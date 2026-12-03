@@ -1,4 +1,5 @@
 import {readShare} from './share.js';
+import {parseOwnerLink,savedOwners,rememberOwner,forgetOwner} from './owner-links.js';
 const $ = s => document.querySelector(s);
 const app = $('#app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g,c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -55,6 +56,7 @@ function home() {
       </a>
     </div>
     <div class="entry-notes"><span>人工审核后展示</span><span>原平台私信联系</span><span>失效信息可举报</span></div>
+    <p class="entry-secondary">已发布或提交房源？<a href="#my-listings">查看我的房源 ↗</a></p>
     <p class="entry-secondary">想让合适的房子找到你？<a href="#demand">登记求租偏好 ↗</a></p>
   </section>`;
 }
@@ -109,8 +111,13 @@ async function board() {
   render();
 }
 function success(result,title) {
+  let remembered = false;
+  if (result.manageUrl?.includes('/#owner/')) {
+    try {rememberOwner(localStorage,result.manageUrl,location.origin);remembered = true;} catch {}
+  }
   $('.form-card').innerHTML = `<div class="success"><h2>${title}</h2><p>记录编号：<span class="mono">${esc(result.id)}</span></p>
     ${result.manageUrl ? `<p>请保存以下专属管理链接。链接包含管理凭证，只有你本人可用，请勿转发到群。</p><input aria-label="专属管理链接" readonly value="${esc(result.manageUrl)}"><button id="copy-manage" class="button dark">复制管理链接</button><a class="button" href="${esc(result.manageUrl)}">进入管理页面</a>` : ''}
+    ${result.manageUrl?.includes('/#owner/') ? `<p>${remembered ? '已加入本浏览器的「我的房源」。换设备时请导入专属管理链接。':'本浏览器无法保存管理凭证，请务必复制专属链接。'}</p><a class="button" href="#my-listings">我的房源</a>` : ''}
     <p>${result.mode ? `${esc(result.mode)}。` : ''}${result.message ? esc(result.message) : '信息已保存，管理员审核或匹配后通过原平台联系。'}</p><a class="inline-link" href="#board">返回看板</a></div>`;
   $('#copy-manage')?.addEventListener('click',() => copy(result.manageUrl));
 }
@@ -126,7 +133,7 @@ function extractionFields(data = {}) {
     ${field('最早入住日期','最早入住时间','date',data.最早入住时间?.slice(0,10))}</div>`;
 }
 function submitListing() {
-  app.innerHTML = `<div class="form-wrap">${head('提交一条直租信息','粘贴你有权提交的原帖文案，提取后核对字段。提交不会直接公开，需经管理员审核。')}${notice()}
+  app.innerHTML = `<div class="form-wrap">${head('提交一条直租信息','粘贴你有权提交的原帖文案，提取后核对字段。提交不会直接公开，需经管理员审核。')}<p class="space"><a class="inline-link" href="#my-listings">已提交过？进入我的房源 ↗</a></p>${notice()}
     <form id="listing-form" class="form-card"><div class="form-grid">
     <div class="full"><label class="field-label" for="url">小红书分享内容或原帖链接 *</label><textarea id="url" name="url" maxlength="10000" required placeholder="直接粘贴小红书整段分享内容，包含标题和 https://xhslink.cn/… 链接"></textarea><p class="field-help">自动识别标题和链接，分享原文仅供管理员核对。</p><p id="share-error" class="error" role="status"></p></div>
     <div class="full">${field('识别到的原帖链接','source-url','url','','readonly')}<p id="share-title" class="field-help"></p></div>
@@ -209,13 +216,69 @@ function rules() {
     <h2 class="section-label">每天的运营动作</h2><ol class="rule-list"><li>人工获取授权并录入种子房源，目标30条，不生成虚构真实房源。</li><li>核对文案、原帖、身份声明与租金，审核后发布。</li><li>复核举报与匹配结果，通过原平台联系双方。</li><li>在管理面板生成日报，复制到群，确认后标记已发送。</li></ol></section></div>`;
   $('#copy-rules').addEventListener('click',() => copy(`${$('#group-rules').innerText}\n看板：${config.base}\n房源：${config.base}/#submit\n求租：${config.base}/#demand\n举报：${config.base}/#report`));
 }
+async function myListings() {
+  const current = navigation;
+  let entries = [], storageAvailable = true;
+  try {entries = savedOwners(localStorage,location.origin);} catch {storageAvailable = false;}
+  const rows = [];
+  for (const entry of entries) {
+    try {
+      const {listing} = await api(`/api/owner/${encodeURIComponent(entry.id)}`,{owner:entry.token});
+      rows.push({entry,listing});
+    } catch(e) {rows.push({entry,error:e.message});}
+    if (current !== navigation) return;
+  }
+  app.innerHTML = `<div class="form-wrap">${head('我的房源','查看本浏览器保存的房源，包括待审核和已下架记录。修改信息后需重新审核。')}
+    <p class="field-help">管理凭证保存在当前浏览器，房源数据保存在云端。换设备、清除浏览器数据或使用微信内置浏览器时，请导入专属管理链接。请勿把链接转发到群。</p>
+    ${storageAvailable ? '' : '<p class="error">当前浏览器无法保存管理凭证，请使用专属管理链接直接打开房源。</p>'}
+    <div class="form-actions"><a class="button dark" href="#submit">发布新房源</a><button class="button" id="refresh-mine">刷新房源</button></div>
+    <section class="space" aria-label="已保存的房源">${rows.length ? rows.map(({entry,listing:l,error})=>`<article class="admin-card">
+      ${l ? `<span class="badge">${esc(l.房源状态)}</span><h3 class="space">${esc(l.小区 || '小区待补充')} · ${esc(l.户型 || '户型待补充')}</h3><p>月租：${l['月租（数字）'] ? `¥${esc(l['月租（数字）'])}`:'待补充'} · ${esc(buildingSummary(l))}<br>更新：${esc(fmt(l.更新时间))}</p><a class="button" href="${esc(entry.href)}">查看 / 编辑房源</a>` : `<h3>暂时无法读取房源</h3><p>${esc(error)}</p>`}
+      <p class="mono">房源编号：${esc(entry.id)}</p><button class="text-button" data-forget="${esc(entry.id)}">从本浏览器移除管理凭证</button></article>`).join('') : '<div class="empty">本浏览器尚未保存房源。<br>新提交会自动加入；已提交的房源请在下方导入管理链接。</div>'}</section>
+    <form class="form-card" id="import-owner"><h2>导入已有房源</h2><label class="field-label" for="owner-link">专属房源管理链接</label><textarea id="owner-link" name="link" required maxlength="1500" placeholder="粘贴提交成功时保存的专属管理链接"></textarea><p class="field-help">原帖链接不能证明房源管理权限。丢失管理链接时，请通过原平台联系管理员；管理员核验身份后可重发链接，旧链接会失效。</p><div class="form-actions"><button type="submit" class="button dark">验证并导入</button></div><p class="error" role="alert"></p></form></div>`;
+  $('#refresh-mine').addEventListener('click',()=>route());
+  document.querySelectorAll('[data-forget]').forEach(b=>b.addEventListener('click',()=>{
+    try {forgetOwner(localStorage,b.dataset.forget,location.origin);route();} catch {toast('无法更新本浏览器的管理凭证');}
+  }));
+  submitForm($('#import-owner'),async f=>{
+    const entry = parseOwnerLink(f.get('link'),location.origin);
+    await api(`/api/owner/${encodeURIComponent(entry.id)}`,{owner:entry.token});
+    try {rememberOwner(localStorage,entry.href,location.origin);} catch {toast('无法保存在本浏览器，请保留专属链接');}
+    location.hash = entry.href;
+  });
+}
 async function ownerPage(rid,token) {
   const {listing:l} = await api(`/api/owner/${encodeURIComponent(rid)}`,{owner:token});
-  app.innerHTML = `<div class="form-wrap">${head('我的房源状态','这个页面只允许修改你的房源状态。重新公开展示需再次审核。')}<div class="form-card"><span class="badge">${esc(l.房源状态)}</span><h2 class="space">${esc(l.小区)}</h2><p class="field-help">${esc(l.户型)} · ¥${esc(l['月租（数字）'])}/月 · ${esc(l.地铁)}</p>
-    <div class="form-actions"><button class="button" data-owner-status="洽谈中">正在洽谈</button><button class="button dark" data-owner-status="已出租">已出租，下架</button><button class="button" data-owner-status="待审核">申请重新审核</button></div><p class="field-help">标记已租会立即退出公开看板。请勿转发本页链接。</p><p class="error" role="alert"></p></div></div>`;
+  let remembered = false;
+  try {rememberOwner(localStorage,`${location.origin}/#owner/${rid}/${token}`,location.origin);remembered = true;} catch {}
+  app.innerHTML = `<div class="form-wrap">${head('管理我的房源','查看、修改房源信息或更新出租状态。保存信息后重新进入待审核，审核通过才会公开。')}
+    <p><a class="inline-link" href="#my-listings">返回我的房源 ↗</a></p>
+    ${remembered ? '' : '<p class="error">本浏览器无法保存凭证，请保留本页专属链接。</p>'}
+    <div class="form-card"><span class="badge">${esc(l.房源状态)}</span><h2 class="space">${esc(l.小区 || '小区待补充')}</h2><p class="field-help">房源编号：${esc(rid)}<br>最近更新：${esc(fmt(l.更新时间))}</p>
+    <div class="form-actions">
+    ${['未出租','洽谈中'].includes(l.房源状态) ? '<button class="button" data-owner-status="洽谈中">正在洽谈</button><button class="button dark" data-owner-status="已出租">已出租，下架</button>':''}
+    ${['洽谈中','已出租'].includes(l.房源状态) ? '<button class="button" data-owner-status="待审核">申请重新审核</button>':''}
+    <button class="button" id="copy-owner-link">复制专属管理链接</button></div><p class="field-help">请勿转发本页链接。修改信息会暂时退出公开看板。</p><p class="error" role="alert"></p></div>
+    ${l.房源状态 === '虚假下架' ? '<div class="notice">房源已被管理员下架，请通过原平台联系管理员复核后再修改。</div>' : `<form id="owner-edit" class="form-card"><h2>编辑房源信息</h2>
+    <p class="field-help">原帖链接：<a class="inline-link" href="${esc(l.来源链接)}" target="_blank" rel="noopener noreferrer">${esc(l.来源链接)}</a></p>
+    ${extractionFields({...l,月租:l['月租（数字）']})}<div class="form-grid space">${select('房源身份（仍需人工核验）','房源类型',['房东直租','二房东','中介'],l.房源类型)}
+    ${field('原平台联系链接','owner-contact','url',l['提交人联系方式（管理员可见）'],'placeholder="留空默认原帖"')}</div>
+    <div class="space"><label class="field-label" for="owner-copy">完整房源文案（选填）</label><textarea id="owner-copy" name="copy" maxlength="10000">${esc(l['房源原文（管理员可见）'])}</textarea><p class="field-help">文案仅供你和管理员核对，请移除手机号和微信号。保存文案不会自动覆盖上方字段，请一起核对。</p></div>
+    <details class="space"><summary>查看提交时的分享原文</summary><p class="owner-original">${esc(l['分享原文（管理员可见）'] || '未提供')}</p></details>
+    ${consent('我有权修改此房源，已核对信息并移除手机号、微信号，同意重新提交管理员审核。')}
+    <div class="form-actions"><button type="submit" class="button dark">保存修改，重新提交审核</button></div><p class="error" role="alert"></p></form>`}</div>`;
+  $('#copy-owner-link').addEventListener('click',()=>copy(`${location.origin}/#owner/${rid}/${token}`));
+  if ($('#owner-edit')) submitForm($('#owner-edit'),async f=>{
+    const fields = Object.fromEntries(f);
+    fields['月租（数字）'] = fields.月租;delete fields.月租;
+    fields['提交人联系方式（管理员可见）'] = fields['owner-contact'];delete fields['owner-contact'];
+    fields['房源原文（管理员可见）'] = fields.copy;delete fields.copy;delete fields.consent;
+    await api(`/api/owner/${encodeURIComponent(rid)}`,{method:'PATCH',owner:token,body:{fields,version:l._version,consent:f.get('consent')==='on'}});
+    await ownerPage(rid,token);toast('修改已保存，等待管理员重新审核');
+  });
   document.querySelectorAll('[data-owner-status]').forEach(b => b.addEventListener('click',async () => {
     b.disabled = true;
-    try {await api(`/api/owner/${encodeURIComponent(rid)}`,{method:'PATCH',owner:token,body:{status:b.dataset.ownerStatus}});await ownerPage(rid,token);toast('状态已更新');}
+    try {await api(`/api/owner/${encodeURIComponent(rid)}`,{method:'PATCH',owner:token,body:{status:b.dataset.ownerStatus,version:l._version}});await ownerPage(rid,token);toast('状态已更新');}
     catch(e) {$('.error').textContent = e.message;b.disabled = false;}
   }));
 }
@@ -271,12 +334,13 @@ function renderAdminTab() {
       ${l['分享原文（管理员可见）'] || l['房源原文（管理员可见）'] ? `<details class="space"><summary>查看原始分享和房源文案</summary><p>分享原文：</p><pre>${esc(l['分享原文（管理员可见）'] || '未提供')}</pre><p>完整房源文案：</p><pre>${esc(l['房源原文（管理员可见）'] || '未提供；分享标题不代表完整正文')}</pre></details>` : ''}
       ${l.来源链接 ? `<a href="${esc(l.来源链接)}" target="_blank" rel="noopener noreferrer">核对原帖 ↗</a>`:''}<div class="actions"><button class="button small" data-edit="${esc(l.房源ID)}">核对 / 修改字段</button>
       <button class="button dark small" data-status="未出租" data-id="${esc(l.房源ID)}">审核通过</button><button class="button small" data-status="已出租" data-id="${esc(l.房源ID)}">标记已租</button>
-      <button class="button small danger" data-status="虚假下架" data-id="${esc(l.房源ID)}">下架</button></div></article>`).join('') || '<div class="empty">还没有房源。请先提交真实房源。</div>';
+      <button class="button small danger" data-status="虚假下架" data-id="${esc(l.房源ID)}">下架</button><button class="button small" data-recover-owner="${esc(l.房源ID)}">重发房东管理链接</button></div></article>`).join('') || '<div class="empty">还没有房源。请先提交真实房源。</div>';
     document.querySelectorAll('[data-status]').forEach(b => b.addEventListener('click',() => {
       const l = adminData.listings.find(l => l.房源ID === b.dataset.id);
       adminAction(() => api(`/api/admin/listings/${l.房源ID}`,{admin:true,method:'PATCH',body:{status:b.dataset.status,version:l._version}}));
     }));
     document.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click',() => editListing(adminData.listings.find(l => l.房源ID === b.dataset.edit))));
+    document.querySelectorAll('[data-recover-owner]').forEach(b=>b.addEventListener('click',()=>recoverOwnerLink(adminData.listings.find(l=>l.房源ID===b.dataset.recoverOwner))));
   }
   if (activeTab === 'reports') {
     target.innerHTML = adminData.reports.map(r => {
@@ -326,6 +390,16 @@ function renderAdminTab() {
     });
   }
 }
+function recoverOwnerLink(l) {
+  $('#detail-content').innerHTML = `<h2>重发房东管理链接</h2><p class="field-help">${esc(l.小区)} · ${esc(l.房源ID)}</p><p>先通过原平台私信核验申请人确为该房源提交人。生成新链接后，旧链接及旧设备保存的凭证立即失效。</p><form id="recover-owner-form">${consent('我已通过原平台核验申请人身份，确认可以重发该房源管理链接。')}<div class="form-actions"><button type="submit" class="button dark">核验完成，生成新链接</button></div><p class="error" role="alert"></p></form>`;
+  $('#detail-dialog').showModal();
+  submitForm($('#recover-owner-form'),async f=>{
+    const result = await api(`/api/admin/listings/${l.房源ID}/owner-link`,{admin:true,method:'POST',body:{identityVerified:f.get('consent')==='on',version:l._version}});
+    await admin();
+    $('#detail-content').innerHTML = `<h2>新管理链接已生成</h2><p>仅通过原平台私信交给已核验的房东，请勿发到群。旧链接已失效。</p><input aria-label="新房东管理链接" readonly value="${esc(result.manageUrl)}"><div class="form-actions"><button class="button dark" id="copy-recovered-owner">复制新链接</button></div>`;
+    $('#copy-recovered-owner').addEventListener('click',()=>copy(result.manageUrl));
+  });
+}
 function editListing(l) {
   $('#detail-content').innerHTML = `<h2>核对房源字段</h2><form id="edit-form">${extractionFields({...l,月租:l['月租（数字）']})}<div class="form-grid space">
     ${select('房源类型','房源类型',['房东直租','二房东','中介'],l.房源类型)}${select('状态','房源状态',['待审核','未出租','洽谈中','已出租','虚假下架'],l.房源状态)}
@@ -351,6 +425,7 @@ async function route() {
     if (page === 'home') home();
     else if (page === 'board') await board();
     else if (page === 'submit') submitListing();
+    else if (page === 'my-listings') await myListings();
     else if (page === 'demand' && rid && token) await demandPage(rid,token);
     else if (page === 'demand') demandForm();
     else if (page === 'report') reportForm(rid);

@@ -14,7 +14,7 @@
     "vika:token": "node scripts/save-vika-token.mjs",
     "seeds:import": "node --env-file=.env scripts/import-seeds.mjs",
     "render:env": "node --env-file=.env scripts/prepare-render-env.mjs",
-    "check": "node --check server.mjs && node --check public/app.js && node --check public/share.js && node --check lib/domain.mjs && node --check lib/rules.mjs && node --check lib/vika.mjs && node --check lib/cloud-store.mjs",
+    "check": "node --check server.mjs && node --check public/app.js && node --check public/share.js && node --check public/owner-links.js && node --check lib/domain.mjs && node --check lib/rules.mjs && node --check lib/vika.mjs && node --check lib/cloud-store.mjs",
     "check:cloud": "node scripts/check-cloud.mjs",
     "generate": "node scripts/generate.mjs"
   },

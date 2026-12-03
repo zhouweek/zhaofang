@@ -16,7 +16,7 @@ if env_path.exists():
 selected = []
 for name in files:
     path = root / name
-    if path == destination or name.startswith(("data/", "node_modules/", ".git/")) or name == ".env":
+    if path == destination or name.startswith(("data/", "node_modules/", ".git/", "deliverables/private/")) or name == ".env":
         continue
     content = path.read_bytes()
     if any(secret in content for secret in secrets):
