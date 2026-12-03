@@ -292,7 +292,7 @@ function renderAdminTab() {
   if (activeTab === 'settings') {
     const i = adminData.integrations;
     target.innerHTML = `<div class="form-card"><h2>外部服务状态</h2>
-      ${[['AI大模型',i.ai ? '已配置（须实测密钥）':'未配置，使用规则解析'],['维格表',`${Object.values(i.vika).filter(Boolean).length}/4 张表已配置（须实测权限）`],['n8n自动化密钥',i.automation ? '已配置，需导入并启用工作流':'未配置'],['企业微信群机器人',i.wecom ? '已配置（须实测Webhook）':'未配置，普通微信群人工复制发送']].map(([name,status]) => `<div class="integration-row"><strong>${esc(name)}</strong><span>${esc(status)}</span></div>`).join('')}
+      ${[['信息提取',i.ai ? 'AI解析已配置（须实测密钥）':'免费规则提取已启用，无需AI密钥'],['维格表',`${Object.values(i.vika).filter(Boolean).length}/4 张表已配置（须实测权限）`],['n8n自动化密钥',i.automation ? '已配置，需导入并启用工作流':'未配置'],['企业微信群机器人',i.wecom ? '已配置（须实测Webhook）':'未配置，普通微信群人工复制发送']].map(([name,status]) => `<div class="integration-row"><strong>${esc(name)}</strong><span>${esc(status)}</span></div>`).join('')}
       <div class="form-actions"><button id="sync-vika" class="button dark">拉取维格房源并同步四表</button></div><p class="field-help">Vika作为运营镜像与表单入口；SQLite承担权限、去重与可靠消息队列。首次远端导入强制待审核，本地待同步修改优先。远端只回读房源状态，字段更正请在本工作台操作。</p><p id="sync-result" class="field-help"></p>
       <h2 class="section-label">待同步 / 失败记录</h2>${adminData.syncJobs.length ? adminData.syncJobs.map(j => `<p class="field-help">${esc(j.record_id)} · ${esc(j.error || '等待接入维格表后同步')}</p>`).join(''):'<p class="field-help">无待同步记录。</p>'}
       <h2 class="section-label">最近操作记录</h2>${adminData.audit.slice(0,15).map(a => `<p class="field-help">${esc(fmt(a.created_at))} · ${esc(a.action)} · ${esc(a.record_id)}</p>`).join('')}</div>`;

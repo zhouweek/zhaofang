@@ -358,7 +358,7 @@ async function api(req,res,url) {
     if (origin && origin !== new URL(base).origin && origin !== `http://${req.headers.host}`) throw new InputError('跨站提交被拒绝。',403);
     limit(req);
   }
-  if (path === '/api/config' && method === 'GET') return json(res,{demo,regions,ai:process.env.AI_API_KEY ? 'AI解析':'规则解析',
+  if (path === '/api/config' && method === 'GET') return json(res,{demo,regions,ai:process.env.AI_API_KEY ? 'AI解析':'免费规则提取',
     demoAdmin:demo ? 'demo-admin-local-only' : null,base});
   if (path === '/api/listings' && method === 'GET') return json(res,{listings:publicListings(url.searchParams)});
   if (path === '/api/parse' && method === 'POST') { const b = await body(req); return json(res,await extract(b.copy)); }
