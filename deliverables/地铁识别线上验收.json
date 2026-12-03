@@ -1,0 +1,21 @@
+{
+  "base": "https://jingju-beijing.onrender.com",
+  "checks": [
+    {
+      "width": 390,
+      "metro": "地铁呼家楼站（6号线、10号线），地铁金台路站（6号线、14号线）",
+      "prefill": "PASS",
+      "otherFields": "PASS",
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "metro": "地铁呼家楼站（6号线、10号线），地铁金台路站（6号线、14号线）",
+      "prefill": "PASS",
+      "otherFields": "PASS",
+      "overflow": false
+    }
+  ],
+  "pageErrors": [],
+  "businessWrites": 0
+}
