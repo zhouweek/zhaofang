@@ -6,6 +6,7 @@ const app = $('#app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g,c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let config, listings = [], adminData, adminBatchResult, activeTab = 'listings', refreshTimer, toastTimer;
 const fmt = v => v ? new Date(v).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}) : '待确认';
+const listingSourceNote = '房源信息可能不完整，信息均来自对应的小红书帖子。感兴趣请前往原帖，私信联系作者了解详情。';
 const options = (values, selected = '', empty = '') => (empty ? `<option value="">${esc(empty)}</option>` : '') + values.map(x => `<option${x === selected ? ' selected':''}>${esc(x)}</option>`).join('');
 const field = (label,name,type = 'text',value = '',extra = '') => `<div><label class="field-label" for="${esc(name)}">${esc(label)}</label><input id="${esc(name)}" name="${esc(name)}" type="${esc(type)}" value="${esc(value)}" ${extra}></div>`;
 const select = (label,name,values,value = '',extra = '') => `<div><label class="field-label" for="${esc(name)}">${esc(label)}</label><select id="${esc(name)}" name="${esc(name)}" ${extra}>${options(values,value)}</select></div>`;
@@ -80,14 +81,14 @@ function card(l) {
     <h3>${esc(l.小区 || '小区待补充')}</h3><div class="specs"><span>${esc(l.户型 || '户型待补充')}</span><span>${l.面积 ? `${esc(l.面积)} m²`:'面积待补充'}</span></div>
     <div class="metro">${esc(l.地铁 || '地铁信息待补充')}</div><div class="tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
     <div class="card-bottom"><div class="price">${l['月租（数字）'] ? `¥${esc(l['月租（数字）'])} <small>/ 月</small>` : '租金待确认'}</div><button class="card-button" data-detail="${esc(l.房源ID)}">查看详情 ↗</button></div>
-    <div class="card-date">${l._demo ? '界面演示数据' : `更新于 ${esc(fmt(l.更新时间).split(' ')[0])} · 原平台私信`}</div></article>`;
+    <div class="card-date">${l._demo ? '界面演示数据' : `更新于 ${esc(fmt(l.更新时间).split(' ')[0])} · 原平台私信`}</div>${l._demo ? '' : `<p class="listing-source-note">${listingSourceNote}</p>`}</article>`;
 }
 function detail(l) {
 const items = [['区域',l.区域 ? `${l.区域}区` : '待补充'],['户型',l.户型],['楼层',l.楼层 || '未填写'],['电梯',elevatorLabel(l.是否有电梯) || '未填写'],['面积',l.面积 ? `${l.面积}㎡` : '待补充'],['付款方式',l.付款方式],['地铁',l.地铁],['朝向',l.朝向],['宠物',l.是否可养宠],['入住',l.最早入住时间 ? fmt(l.最早入住时间).split(' ')[0]:'需向发布者确认']];
   $('#detail-content').innerHTML = `<span class="badge">${l._demo ? '示例房源':'人工审核 · 未出租'}</span><h2 class="detail-title">${esc(l.小区 || '小区待补充')}</h2>
     <div class="price">${l['月租（数字）'] ? `¥${esc(l['月租（数字）'])} <small>/ 月</small>` : '租金待确认'}</div><dl class="detail-grid">${items.map(([k,v]) => `<div><dt>${k}</dt><dd>${esc(v || '待补充')}</dd></div>`).join('')}</dl>
     <p class="field-help">配套：${esc(l.配套 || '待补充')}</p><div class="detail-bottom">${l._demo ? '<div class="notice">仅为演示，没有对应原帖或可租房源。</div>' :
-      `<a class="button dark" href="${esc(l.来源链接)}" target="_blank" rel="noopener noreferrer">前往原帖 · 私信联系 ↗</a><button class="button space" data-report="${esc(l.房源ID)}">举报房源</button>`}
+      `<p class="listing-source-note">${listingSourceNote}</p><a class="button dark space" href="${esc(l.来源链接)}" target="_blank" rel="noopener noreferrer">前往原帖 · 私信联系 ↗</a><button class="button space" data-report="${esc(l.房源ID)}">举报房源</button>`}
     <p>审核仅核对提交信息，不担保产权、租金或房源实时状态。请现场核验，不在未核验前支付订金。${l._paidPinned ? '此房源有付费展示权益。' : l._pinned ? '此房源由管理员置顶展示。' : ''}</p></div>`;
   $('[data-report]')?.addEventListener('click',e => {$('#detail-dialog').close(); location.hash = `report/${e.currentTarget.dataset.report}`;});
   $('#detail-dialog').showModal();
