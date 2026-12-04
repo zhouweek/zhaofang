@@ -153,21 +153,14 @@ function matchAll() {
   });
   return count;
 }
-function missingPublicationFields(fields) {
-  return ['区域','小区','户型','月租（数字）'].filter(k => !fields[k]);
-}
 function updateStatus(r, status, actor = '管理员') {
   const previous = r.fields.房源状态;
   if (previous === status) return r;
-  if (['未出租','洽谈中'].includes(status)) {
-    if (missingPublicationFields(r.fields).length)
-      throw new InputError('发布前需补齐区域、小区、户型和月租。');
-  }
   r.fields.房源状态 = status; r.fields.更新时间 = now();
   const result = save('listings',r.fields);
   audit(`${actor}：${previous}→${status}`,r.id);
   if (!r.demo && status === '未出租' && r.fields.房源类型 === '房东直租') {
-    event('published',`新房源｜${r.fields.小区}\n${r.fields.户型} · ¥${r.fields['月租（数字）']}/月\n地铁：${r.fields.地铁 || '待补充'}\n原帖：${r.fields.来源链接}\n总看板：${base}\n信息经人工审核，不代表真实性担保；看房请原平台私信。`);
+    event('published',`新房源｜${r.fields.小区 || '小区待补充'}\n${r.fields.户型 || '户型待补充'} · ${r.fields['月租（数字）'] ? `¥${r.fields['月租（数字）']}/月` : '租金待确认'}\n地铁：${r.fields.地铁 || '待补充'}\n原帖：${r.fields.来源链接}\n总看板：${base}\n信息经人工审核，不代表真实性担保；看房请原平台私信。`);
   }
   if (!r.demo && ['已出租','虚假下架'].includes(status))
     event('published',`房源已下架｜${r.fields.小区}（${status}）\n房源ID：${r.id}\n总看板：${base}`);
@@ -539,10 +532,6 @@ async function api(req,res,url) {
       if (!r || r.kind !== 'listings') reason = '房源已不存在。';
       else if (r.version !== item.version) reason = '房源已更新，请重新核对。';
       else if (r.fields.房源状态 !== '待审核') reason = '当前不是待审核状态。';
-      else {
-        const missing = missingPublicationFields(r.fields);
-        if (missing.length) reason = `缺少${missing.map(k => k === '月租（数字）' ? '月租' : k).join('、')}，请补齐后审核。`;
-      }
       if (reason) {skipped.push({id:item.id,name,reason});continue;}
       tx(() => updateStatus(r,'未出租','管理员批量审核'));
       approved.push({id:r.id,name});
@@ -585,7 +574,7 @@ async function api(req,res,url) {
         for (const k of ['小区','地铁','户型','付款方式','朝向','配套','内部备注']) if (Object.hasOwn(v,k)) r.fields[k] = clean(v[k],2000);
         if (Object.hasOwn(v,'楼层')) r.fields.楼层 = clean(v.楼层,50);
         if (Object.hasOwn(v,'是否有电梯')) r.fields.是否有电梯 = choice(v.是否有电梯,elevatorStatuses,'');
-        if (Object.hasOwn(v,'区域')) r.fields.区域 = choice(v.区域,regions);
+        if (Object.hasOwn(v,'区域')) r.fields.区域 = choice(v.区域,regions,'');
         if (Object.hasOwn(v,'房源类型')) r.fields.房源类型 = choice(v.房源类型,types);
         if (Object.hasOwn(v,'月租（数字）')) r.fields['月租（数字）'] = number(v['月租（数字）']);
         if (Object.hasOwn(v,'面积')) r.fields.面积 = number(v.面积,2000);
@@ -593,7 +582,6 @@ async function api(req,res,url) {
         if (Object.hasOwn(v,'最早入住时间')) r.fields.最早入住时间 = date(v.最早入住时间);
       }
       if (s === r.fields.房源状态) {
-        if (s === '未出租' && (!r.fields.区域 || !r.fields.小区 || !r.fields.户型 || !r.fields['月租（数字）'])) throw new InputError('已发布房源不可清空关键字段。');
         r.fields.更新时间 = now(); save('listings',r.fields);
       } else updateStatus(r,s);
     });

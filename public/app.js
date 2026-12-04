@@ -76,16 +76,16 @@ function listingState(l) {
 }
 function card(l) {
   const tags = [buildingSummary(l),l.付款方式,l.朝向 ? `朝${l.朝向}` : '',l.是否可养宠 === '可' ? '可养宠' : '',...(l.配套 || '').split(/[、,，]/).slice(0,2)].filter(Boolean);
-  return `<article class="listing-card"><div class="card-top"><div class="pill-group"><span class="badge">${l._demo ? '示例房源':'直租 · 人工审核'}</span>${l._pinned ? `<span class="badge pin">${l._paidPinned ? '付费置顶' : '管理员置顶'}</span>`:''}</div><span class="card-region">${esc(l.区域)}区</span></div>
-    <h3>${esc(l.小区)}</h3><div class="specs"><span>${esc(l.户型 || '户型待补充')}</span><span>${l.面积 ? `${esc(l.面积)} m²`:'面积待补充'}</span></div>
+  return `<article class="listing-card"><div class="card-top"><div class="pill-group"><span class="badge">${l._demo ? '示例房源':'直租 · 人工审核'}</span>${l._pinned ? `<span class="badge pin">${l._paidPinned ? '付费置顶' : '管理员置顶'}</span>`:''}</div><span class="card-region">${l.区域 ? `${esc(l.区域)}区` : '区域待补充'}</span></div>
+    <h3>${esc(l.小区 || '小区待补充')}</h3><div class="specs"><span>${esc(l.户型 || '户型待补充')}</span><span>${l.面积 ? `${esc(l.面积)} m²`:'面积待补充'}</span></div>
     <div class="metro">${esc(l.地铁 || '地铁信息待补充')}</div><div class="tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
-    <div class="card-bottom"><div class="price">¥${esc(l['月租（数字）'] || '—')} <small>/ 月</small></div><button class="card-button" data-detail="${esc(l.房源ID)}">查看详情 ↗</button></div>
+    <div class="card-bottom"><div class="price">${l['月租（数字）'] ? `¥${esc(l['月租（数字）'])} <small>/ 月</small>` : '租金待确认'}</div><button class="card-button" data-detail="${esc(l.房源ID)}">查看详情 ↗</button></div>
     <div class="card-date">${l._demo ? '界面演示数据' : `更新于 ${esc(fmt(l.更新时间).split(' ')[0])} · 原平台私信`}</div></article>`;
 }
 function detail(l) {
-  const items = [['区域',`${l.区域}区`],['户型',l.户型],['楼层',l.楼层 || '未填写'],['电梯',elevatorLabel(l.是否有电梯) || '未填写'],['面积',l.面积 ? `${l.面积}㎡` : '待补充'],['付款方式',l.付款方式],['地铁',l.地铁],['朝向',l.朝向],['宠物',l.是否可养宠],['入住',l.最早入住时间 ? fmt(l.最早入住时间).split(' ')[0]:'需向发布者确认']];
-  $('#detail-content').innerHTML = `<span class="badge">${l._demo ? '示例房源':'人工审核 · 未出租'}</span><h2 class="detail-title">${esc(l.小区)}</h2>
-    <div class="price">¥${esc(l['月租（数字）'])} <small>/ 月</small></div><dl class="detail-grid">${items.map(([k,v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v || '待补充')}</dd></div>`).join('')}</dl>
+const items = [['区域',l.区域 ? `${l.区域}区` : '待补充'],['户型',l.户型],['楼层',l.楼层 || '未填写'],['电梯',elevatorLabel(l.是否有电梯) || '未填写'],['面积',l.面积 ? `${l.面积}㎡` : '待补充'],['付款方式',l.付款方式],['地铁',l.地铁],['朝向',l.朝向],['宠物',l.是否可养宠],['入住',l.最早入住时间 ? fmt(l.最早入住时间).split(' ')[0]:'需向发布者确认']];
+  $('#detail-content').innerHTML = `<span class="badge">${l._demo ? '示例房源':'人工审核 · 未出租'}</span><h2 class="detail-title">${esc(l.小区 || '小区待补充')}</h2>
+    <div class="price">${l['月租（数字）'] ? `¥${esc(l['月租（数字）'])} <small>/ 月</small>` : '租金待确认'}</div><dl class="detail-grid">${items.map(([k,v]) => `<div><dt>${k}</dt><dd>${esc(v || '待补充')}</dd></div>`).join('')}</dl>
     <p class="field-help">配套：${esc(l.配套 || '待补充')}</p><div class="detail-bottom">${l._demo ? '<div class="notice">仅为演示，没有对应原帖或可租房源。</div>' :
       `<a class="button dark" href="${esc(l.来源链接)}" target="_blank" rel="noopener noreferrer">前往原帖 · 私信联系 ↗</a><button class="button space" data-report="${esc(l.房源ID)}">举报房源</button>`}
     <p>审核仅核对提交信息，不担保产权、租金或房源实时状态。请现场核验，不在未核验前支付订金。${l._paidPinned ? '此房源有付费展示权益。' : l._pinned ? '此房源由管理员置顶展示。' : ''}</p></div>`;
@@ -154,7 +154,7 @@ function submitListing() {
     <div class="full"><label class="field-label" for="copy">租房完整文案（选填）</label><textarea id="copy" name="copy" maxlength="10000" placeholder="可手工粘贴完整笔记正文，补充分享中省略的信息。&#10;海淀区，小区：…&#10;一室一厅，月租4200元，押一付三…"></textarea><p class="field-help">分享原文和补充正文会保存为管理员可见字段。请先删除手机号、微信号等私人信息。不会自动抓取笔记正文。</p></div></div>
     <div class="form-actions"><button type="button" id="parse-button" class="button">提取并预填字段</button><span class="field-help">${esc(config.ai)} · 提取结果需核对</span></div>
     <h2 class="section-label">核对房源字段</h2><div id="extraction">${extractionFields()}</div>
-    <p class="field-help">只提供分享标题也可提交待审核。未写明的区域、租金等可留空，由管理员补齐核实后发布。</p>
+    <p class="field-help">只提供分享标题也可提交待审核。区域、小区、户型和月租可留空，由管理员审核后发布；未填写的信息显示为待补充或待确认。</p>
     ${consent('我有权提交此信息，已移除手机号与微信号，同意保存分享原文和补充正文供管理员核对，并展示审核后的非隐私房源字段。')}
     <div class="form-actions"><button type="submit" class="button dark">提交审核</button><a class="button ghost" href="#board">返回看板</a></div><p class="error" role="alert"></p></form></div>`;
   function detectShare() {
@@ -377,9 +377,8 @@ function confirmBatchApproval() {
   const pending = adminData.listings.filter(l => l.房源状态 === '待审核');
   if (!pending.length) return toast('当前没有待审核房源。');
   const snapshots = pending.map(l => ({id:l.房源ID,version:l._version}));
-  const incomplete = pending.filter(l => ['区域','小区','户型','月租（数字）'].some(k => !l[k])).length;
-  $('#detail-content').innerHTML = `<h2>一键审核全部待审核房源</h2><p>本次共 ${pending.length} 条待审核房源，信息完整的房源将变为「未出租」；其中房东直租房源会对租客公开。</p>
-    <p>${incomplete ? `有 ${incomplete} 条缺少区域、小区、户型或月租，将保留待审核并列出原因。` : '已填写发布必填信息的房源均会审核通过。'}操作期间新增或修改的房源需另行核对。</p>
+  $('#detail-content').innerHTML = `<h2>一键审核全部待审核房源</h2><p>本次共 ${pending.length} 条待审核房源，审核通过后变为「未出租」；其中房东直租房源会对租客公开。</p>
+    <p>区域、小区、户型和月租均可留空，不影响审核通过。操作期间新增或修改的房源需另行核对。</p>
     <form id="batch-approval-form">${consent('我已核对本批房源及发布人身份或转租授权，确认批量审核。')}
       <div class="form-actions"><button type="button" class="button" id="cancel-batch-approval">取消</button><button type="submit" class="button dark">确认一键审核</button></div>
       <p class="field-help">正在处理时请等待结果；成功与跳过的数量会显示在审核列表。</p><p class="error" role="alert"></p></form>`;
@@ -402,7 +401,7 @@ function renderAdminTab() {
     const pendingCount = list.filter(l => l.房源状态 === '待审核').length;
     const batchResult = adminBatchResult ? `<div class="admin-batch-result" role="status"><strong>本次审核通过 ${adminBatchResult.approved.length} 条，跳过 ${adminBatchResult.skipped.length} 条</strong>
       ${adminBatchResult.skipped.length ? `<ul>${adminBatchResult.skipped.map(r => `<li>${esc(r.name)}（${esc(r.id)}）：${esc(r.reason)}</li>`).join('')}</ul>` : '<p>本批房源全部审核通过。</p>'}</div>` : '';
-    target.innerHTML = `<div class="admin-review-tools"><div><strong>待审核 ${pendingCount} 条</strong><p class="field-help">批量审核会跳过缺少必填信息或已被修改的房源。</p></div>
+    target.innerHTML = `<div class="admin-review-tools"><div><strong>待审核 ${pendingCount} 条</strong><p class="field-help">区域、小区、户型和月租均可为空；已被修改的房源需重新核对。</p></div>
       <button id="approve-all" class="button dark" ${pendingCount ? '' : 'disabled'}>一键审核全部待审核房源</button></div>${batchResult}` + (list.map(l => `<article class="admin-card">${listingState(l)}<div class="admin-status"><span class="badge muted">${esc(l.房源类型)}</span>${l._demo ? '<span class="badge pin">示例</span>':''}${l.是否优选置顶 ? `<span class="badge pin">${esc(pinInfo(l).label)}${pinInfo(l).active ? l.置顶有效期 ? ` · 至 ${esc(fmt(l.置顶有效期))}` : ' · 持续至取消' : ''}</span>` : ''}</div>
       <h3 class="space">${esc(l.小区 || '小区待补充')} · ¥${esc(l['月租（数字）'] || '—')}</h3><p>${esc(l.区域)} · ${esc(l.户型)} · ${esc(l.地铁)}<br>房源ID：${esc(l.房源ID)}<br>备注：${esc(l.内部备注)}</p>
       ${l['分享原文（管理员可见）'] || l['房源原文（管理员可见）'] ? `<details class="space"><summary>查看原始分享和房源文案</summary><p>分享原文：</p><pre>${esc(l['分享原文（管理员可见）'] || '未提供')}</pre><p>完整房源文案：</p><pre>${esc(l['房源原文（管理员可见）'] || '未提供；分享标题不代表完整正文')}</pre></details>` : ''}
@@ -488,11 +487,10 @@ function recoverOwnerLink(l) {
 }
 function editListing(l,relist = false) {
   $('#detail-content').innerHTML = `<h2>${relist ? '核对并重新上架' : '核对房源字段'}</h2>${listingState(l)}
-    ${relist ? '<p>请先核验房源仍真实可租，并补齐区域、小区、户型和月租。保存后状态改为“未出租”，保留原房源编号；房东直租会重新出现在公开看板。</p>' : ''}
+    ${relist ? '<p>请先核验房源仍真实可租。区域、小区、户型和月租可留空。保存后状态改为“未出租”，保留原房源编号；房东直租会重新出现在公开看板。</p>' : ''}
     <form id="edit-form">${extractionFields({...l,月租:l['月租（数字）']})}<div class="form-grid space">
     ${select('房源类型','房源类型',['房东直租','二房东','中介'],l.房源类型)}${select('状态','房源状态',['待审核','未出租','洽谈中','已出租','虚假下架'],relist ? '未出租' : l.房源状态,relist ? 'disabled' : '')}
     <div class="full">${field('内部备注（仅管理员）','内部备注','text',l.内部备注)}</div></div>${relist ? consent('我已核验房源真实且仍可出租，确认以上信息准确，同意重新上架。') : ''}<div class="form-actions"><button type="submit" class="button dark">${relist ? '确认重新上架' : '保存审核结果'}</button></div></form>`;
-  if (relist) for (const name of ['区域','小区','户型','月租']) $('#edit-form').elements.namedItem(name).required = true;
   $('#detail-dialog').showModal();
   submitForm($('#edit-form'),async f => {
     const fields = Object.fromEntries(f); fields['月租（数字）'] = fields.月租; delete fields.月租;

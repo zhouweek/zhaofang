@@ -230,7 +230,7 @@ try {
   const complete = await call('/api/listings','POST',{...reSubmit,url:'https://xhslink.cn/o/batchComplete',
     shareText:'批量审核完整房源 https://xhslink.cn/o/batchComplete'},null,null,201);
   const incomplete = await call('/api/listings','POST',{consent:true,manual:true,
-    url:'https://xhslink.cn/o/batchIncomplete',fields:{小区:'待补齐房源'}},null,null,201);
+    url:'https://xhslink.cn/o/batchIncomplete',fields:{}},null,null,201);
   const changed = await call('/api/listings','POST',{...reSubmit,url:'https://xhslink.cn/o/batchChanged',
     shareText:'批量审核过期版本 https://xhslink.cn/o/batchChanged'},null,null,201);
   dash = await call('/api/admin/dashboard','GET',null,admin);
@@ -242,22 +242,22 @@ try {
   await call('/api/admin/listings/approve-all','POST',{listings:snapshots},admin,null,400);
   await call('/api/admin/listings/approve-all','POST',{confirm:true,listings:[snapshots[0],snapshots[0]]},admin,null,400);
   const batch = await call('/api/admin/listings/approve-all','POST',{confirm:true,listings:snapshots},admin);
-  assert.deepEqual(new Set(batch.approved.map(l=>l.id)),new Set([replacement.id,complete.id]));
-  assert.equal(batch.skipped.find(l=>l.id===incomplete.id).reason.includes('月租'),true);
+  assert.deepEqual(new Set(batch.approved.map(l=>l.id)),new Set([replacement.id,complete.id,incomplete.id]));
+  assert.equal(batch.skipped.length,1);
   assert.equal(batch.skipped.find(l=>l.id===changed.id).reason.includes('已更新'),true);
   const repeated = await call('/api/admin/listings/approve-all','POST',{confirm:true,listings:snapshots},admin);
   assert.equal(repeated.approved.length,0);
   dash = await call('/api/admin/dashboard','GET',null,admin);
-  assert.equal(dash.listings.find(l=>l.房源ID===incomplete.id).房源状态,'待审核');
+  assert.equal(dash.listings.find(l=>l.房源ID===incomplete.id).房源状态,'未出租');
   assert.equal(dash.listings.find(l=>l.房源ID===changed.id).房源状态,'待审核');
-  assert.equal(dash.events.filter(e=>e.type==='published').length,publishedBefore+2);
+  assert.equal(dash.events.filter(e=>e.type==='published').length,publishedBefore+3);
   const pinUrl = '/api/admin/listings/'+complete.id+'/pin';
   const current = dash.listings.find(l=>l.房源ID===complete.id);
   await call(pinUrl,'PATCH',{pinned:true,version:current._version},null,null,401);
   await call(pinUrl,'PATCH',{pinned:'true',version:current._version},admin,null,400);
   await call(pinUrl,'PATCH',{pinned:true,version:current._version-1},admin,null,409);
-  const pendingPin = dash.listings.find(l=>l.房源ID===incomplete.id);
-  await call('/api/admin/listings/'+incomplete.id+'/pin','PATCH',{pinned:true,version:pendingPin._version},admin,null,400);
+  const pendingPin = dash.listings.find(l=>l.房源ID===changed.id);
+  await call('/api/admin/listings/'+changed.id+'/pin','PATCH',{pinned:true,version:pendingPin._version},admin,null,400);
   await call(pinUrl,'PATCH',{pinned:true,version:current._version},admin);
   let board = (await call('/api/listings')).listings;
   assert.equal(board[0].房源ID,complete.id);
@@ -272,7 +272,7 @@ try {
   const pinned = dash.listings.find(l=>l.房源ID===complete.id);
   assert.equal(pinned.是否优选置顶,true);
   assert.equal(pinned.置顶有效期,'');
-  assert.equal(dash.listings.find(l=>l.房源ID===incomplete.id).房源状态,'待审核');
+  assert.equal(dash.listings.find(l=>l.房源ID===incomplete.id).房源状态,'未出租');
   await call(pinUrl,'PATCH',{pinned:false,version:pinned._version},admin);
   board = (await call('/api/listings')).listings;
   assert.equal(board[0].房源ID,replacement.id);
@@ -289,10 +289,23 @@ try {
   row = (await call('/api/admin/dashboard','GET',null,admin)).listings.find(l=>l.房源ID===complete.id);
   assert.equal(row.是否优选置顶,false);
   assert.equal(row.房源状态,'已出租');
+  const emptyFields = {区域:'',小区:'',户型:'','月租（数字）':''};
+  row = (await call('/api/admin/dashboard','GET',null,admin)).listings.find(l=>l.房源ID===changed.id);
+  await call('/api/admin/listings/'+changed.id,'PATCH',{status:'未出租',version:row._version,fields:emptyFields},admin);
+  row = (await call('/api/admin/dashboard','GET',null,admin)).listings.find(l=>l.房源ID===changed.id);
+  for (const key of Object.keys(emptyFields)) assert.equal(row[key],'');
+  await call('/api/admin/listings/'+changed.id,'PATCH',{status:'未出租',version:row._version,fields:{小区:'后续补充'}},admin);
+  row = (await call('/api/admin/dashboard','GET',null,admin)).listings.find(l=>l.房源ID===changed.id);
+  await call('/api/admin/listings/'+changed.id,'PATCH',{status:'未出租',version:row._version,fields:emptyFields},admin);
+  await stop();await start();
+  const emptyPublic = (await call('/api/listings')).listings.find(l=>l.房源ID===changed.id);
+  assert.ok(emptyPublic);
+  for (const key of Object.keys(emptyFields)) assert.equal(emptyPublic[key],'');
   const {pinInfo} = await import('../public/pinning.js');
   assert.equal(pinInfo({是否优选置顶:true,置顶有效期:'2000-01-01'}).active,false);
   assert.equal(pinInfo({是否优选置顶:true,置顶有效期:'invalid-date'}).active,false);
-  console.log('PASS batch approval: auth, confirmation, missing fields, stale snapshots, retries and cloud restart');
+  console.log('PASS empty region/community/layout/rent: single approval, batch approval, clearing published fields and cloud restart');
+  console.log('PASS batch approval: auth, confirmation, stale snapshots, retries and cloud restart');
   console.log('PASS admin pins: auth, stale versions, sorting, paid expiry, cancel, rented visibility and cloud restart');
   console.log('Cloud acceptance passed; isolated fixture: '+temp);
 } finally {
